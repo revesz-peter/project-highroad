@@ -342,6 +342,31 @@ export function previousTest(
     .sort((a, b) => b.level - a.level)[0]
 }
 
+// The number in the header: one plus every level gained.
+export function characterLevel(data: Progress) {
+  return 1 + data.level.Strength + data.level.Yoga + data.level.Books
+}
+
+export function sessionsDone(data: Progress) {
+  return Object.values(data.weeks).reduce(
+    (sum, week) =>
+      sum + Object.values(week.entries).filter((entry) => entry.done).length,
+    0
+  )
+}
+
+// One line per exercise: the heaviest weight, then the most reps.
+export function bestTests(data: Progress) {
+  const best = new Map<MaxTest["exercise"], MaxTest>()
+  for (const t of data.maxTests ?? []) {
+    const top = best.get(t.exercise)
+    const heavier = (t.kg ?? 0) - (top?.kg ?? 0)
+    if (!top || heavier > 0 || (!heavier && t.reps > top.reps))
+      best.set(t.exercise, t)
+  }
+  return [...best.values()]
+}
+
 // The weekday as a slot. Monday is 0.
 export function weekday(date: Date) {
   return (date.getDay() + 6) % 7

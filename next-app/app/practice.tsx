@@ -10,6 +10,7 @@ import {
 } from "./strength-controls"
 import { Movement, Finish } from "./movement"
 import { Demo } from "./demo"
+import { Knot } from "./hud"
 import { armChime } from "./workout-aids"
 import { MaxDialog } from "./max-test"
 import {
@@ -66,6 +67,8 @@ import {
 } from "./planner"
 
 type Props = {
+  // Set for guests, whose progress lives only in this browser.
+  keep?: () => void
   confirmation: RefObject<HTMLDialogElement | null>
   path: Path
   weekKey: string
@@ -86,6 +89,7 @@ export function PracticeView({
   level,
   data,
   save,
+  keep,
   open,
   nextWeek,
   confirmation: confirm,
@@ -576,9 +580,15 @@ export function PracticeView({
                   aria-haspopup="dialog"
                   onClick={() => setGuided(true)}
                 >
-                  {entry.checked.length || log?.active ? "Continue" : "Start"}{" "}
-                  {path === "Strength" ? "workout" : "practice"}{" "}
-                  <ChevronRight size={18} aria-hidden />
+                  <Knot />
+                  <span>
+                    {" "}
+                    {(entry.checked.length || log?.active
+                      ? "Continue "
+                      : "Start ") +
+                      (path === "Strength" ? "workout" : "practice")}
+                  </span>{" "}
+                  <Knot />
                 </button>
                 {guided && (
                   <GuidedSession
@@ -770,6 +780,12 @@ export function PracticeView({
             </>
           )}
         </div>
+        {keep && entry.done && (
+          <p className="keep">
+            Saved only in this browser, which may clear it.{" "}
+            <button onClick={keep}>Create an account to keep it</button>
+          </p>
+        )}
         {reading && read && (
           <p>
             <Check size={14} />

@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, ChevronDown, X } from "lucide-react"
+import { Check, ChevronLeft, ChevronRight, X } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { useSwipe } from "./use-swipe"
 import { sessionTime } from "./timing"
@@ -7,6 +7,7 @@ import {
   type Progress,
   scheduledLevel,
   earnedStars,
+  characterLevel,
   type Week,
   slots,
   range,
@@ -41,10 +42,12 @@ export function Gauge({
   value,
   total,
   tone = "ice",
+  label = tone === "ice" ? "Overall progress" : tone + " sessions",
 }: {
   value: number
   total: number
   tone?: string
+  label?: string
 }) {
   const width = Math.max(0, Math.min(100, (100 * value) / total))
   return (
@@ -54,7 +57,7 @@ export function Gauge({
       aria-valuenow={value}
       aria-valuemin={0}
       aria-valuemax={total}
-      aria-label={tone === "ice" ? "Overall progress" : tone + " sessions"}
+      aria-label={label}
     >
       <svg className="finial" viewBox="0 0 18 20" aria-hidden>
         <path d="M17 1H10L1 10L10 19H17L8 10Z M17 5L12 10L17 15" />
@@ -73,22 +76,21 @@ export function Hud({
   week,
   start,
   openWeek,
-  offset,
   back,
 }: {
   data: Progress
   week: Week
   start: Date
-  offset: number
   openWeek: () => void
   back?: () => void
 }) {
   const total = paths.reduce((sum, p) => sum + levels[p].length - 1, 1)
   const earned = paths.reduce((sum, p) => sum + earnedStars(data, p), 0)
-  const level = 1 + paths.reduce((sum, p) => sum + data.level[p], 0)
+  const level = characterLevel(data)
   const done = week.order.filter((_, i) => week.entries[i]?.done).length
   return (
     <header className="hud">
+      <h1 className="page-title">Highroad</h1>
       {back && (
         <button className="back" onClick={back} aria-label="Back to skills">
           <ChevronLeft />
@@ -126,9 +128,6 @@ export function Hud({
         </span>
         <Knot />
       </button>
-      <button className="plaque" aria-haspopup="dialog" onClick={openWeek}>
-        {offset ? "View week" : "This Week"} <ChevronDown size={18} />
-      </button>
     </header>
   )
 }
@@ -142,28 +141,35 @@ export function Footer({
   go: (path: Path) => void
 }) {
   return (
-    <footer aria-label="Skills" role="navigation">
-      {(["Books", "Strength", "Yoga"] as Path[]).map((p) => {
-        const indices = slots(week, p)
-        const count = indices.filter((i) => week.entries[i]?.done).length
-        return (
-          <button
-            key={p}
-            className="stat"
-            aria-current={p === active ? "true" : undefined}
-            onClick={() => go(p)}
-            aria-label={
-              p + ", " + count + " of " + indices.length + " sessions this week"
-            }
-          >
-            <small>{p}</small>
-            <b>
-              {count}/{indices.length}
-            </b>
-            <Gauge tone={p} value={count} total={indices.length} />
-          </button>
-        )
-      })}
+    <footer>
+      <nav aria-label="Skills">
+        {(["Books", "Strength", "Yoga"] as Path[]).map((p) => {
+          const indices = slots(week, p)
+          const count = indices.filter((i) => week.entries[i]?.done).length
+          return (
+            <button
+              key={p}
+              className="stat"
+              aria-current={p === active ? "true" : undefined}
+              onClick={() => go(p)}
+              aria-label={
+                p +
+                ", " +
+                count +
+                " of " +
+                indices.length +
+                " sessions this week"
+              }
+            >
+              <small>{p}</small>
+              <b>
+                {count}/{indices.length}
+              </b>
+              <Gauge tone={p} value={count} total={indices.length} />
+            </button>
+          )
+        })}
+      </nav>
     </footer>
   )
 }

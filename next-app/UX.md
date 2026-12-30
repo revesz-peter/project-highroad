@@ -2,7 +2,7 @@
 
 ## The loop
 
-1. **Sky.** Opens on today's skill. Swipe to another. The plaque names the next step: Start, Continue, Read, Level up or Take the MAX test.
+1. **Sky.** Opens on today's skill. Swipe to another. The action bar names the next step: Start, Continue, Read, Level up or Take the MAX test.
 2. **Session.** Three stars are the three sessions of the level. Start the workout or practice.
 3. **Player.** One movement per page. Done & next checks it, Skip and swiping do not. Finish on the last page marks everything done.
 4. **Done.** The session offers the next one. After all three, Level up opens.
@@ -44,6 +44,11 @@ An account is optional and only adds sync.
 - **Create account** offers to copy this device's progress.
 - **An email that already exists** switches to Sign in and keeps what was typed.
 - **Forgot password** emails a code, then sets the new password and signs in.
+- **Guests start at once** on this browser's progress, before the server answers. A browser that was signed in waits, so guest data is never shown as the account's.
+- **After a finished session**, guests see one line: the progress lives only in this browser, with a link to create an account. Safari clears a site's storage after 7 days without a visit. Don't suggest the Home Screen as a fix: installed apps on iPhone keep separate storage, so a guest would find it empty.
+- **The button at the top right** says Sign in or Profile. An alert icon replaces it only when saving fails.
+- **Profile** reads like a character sheet: name, level, sessions, books, the three skills and the best MAX results. Name, password, download and sign out are links below. A password change signs out other devices once their cached session ends.
+- **Not available**: Neon Auth can't change an email address, and its delete-account endpoint answers 404. Deleting an account needs its own server route.
 - **Server unreachable**: guests carry on. Someone signed in sees a reload message, so guest data is never mistaken for theirs.
 
 ## Wording

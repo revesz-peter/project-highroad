@@ -31,11 +31,13 @@ Read before changing the interface:
 | Path | Holds |
 | --- | --- |
 | `app/page.tsx` | View state, week offset, sky and session navigation, history |
-| `app/hud.tsx` | Header rail, plaque, bottom bar, week dialog |
+| `app/hud.tsx` | Header rail, bottom bar, week dialog |
 | `app/sky.tsx`, `app/maps.ts`, `app/sigils.tsx` | Constellations, session stars, star field |
 | `app/practice.tsx`, `app/guided-session.tsx` | Session page and step-by-step player |
 | `app/account.tsx` | Progress loading and saving, account dialog |
 | `app/workout-aids.ts` | Screen wake lock, rest sound and vibration |
+| `app/profile.tsx` | Signed-in profile: character sheet, name, password, download |
+| `app/manifest.ts`, `app/apple-icon.png`, `public/icons` | Home-screen install |
 | `app/use-swipe.ts` | The only swipe implementation |
 | `app/planner.ts`, `app/sets.ts`, `app/timing.ts` | Pure rules. Tested, no React |
 | `app/plans.ts` | Programs, poses and books |
@@ -57,4 +59,5 @@ Run test, typecheck and lint after every change. For interface changes, also che
 - The Neon auth client throws rejected requests. Read the server's code from `error.error.code`.
 - The local http bridge must never apply to https or public hosts.
 - `.env.local` points at the production Neon branch. Delete any test account you create.
+- Pictures in `public/guides` are WebP, at most 1000px. Phones cache them for a month, so give a changed picture a new name.
 - `STRENGTH.md` and `TRAINING.md` hold the training research. Read them before editing exercises.

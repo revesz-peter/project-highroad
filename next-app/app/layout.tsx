@@ -11,6 +11,12 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: "Highroad · Skill Tree",
+  applicationName: "Highroad",
+  appleWebApp: {
+    capable: true,
+    title: "Highroad",
+    statusBarStyle: "black-translucent",
+  },
   description: "A personal weekly planner for strength, yoga and books.",
 }
 

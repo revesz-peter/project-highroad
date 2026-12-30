@@ -13,6 +13,9 @@ import {
   needsTest,
   previousTest,
   weekday,
+  characterLevel,
+  sessionsDone,
+  bestTests,
   branchesDone,
   firstSlot,
   earnedStars,
@@ -187,7 +190,7 @@ test("each guide has captioned, local photographs with no orphan files", () => {
   assert.deepEqual(
     [...files].sort(),
     readdirSync("public/guides")
-      .filter((f) => /\.(?:jpg|gif)$/.test(f))
+      .filter((f) => /\.(?:webp|gif)$/.test(f))
       .sort()
   )
 })
@@ -875,4 +878,42 @@ test("rest follows sides, rungs, rounds and exercise changes", () => {
           const end = restAfter(plan, i, log(total))
           assert.equal(end, last ? 0 : plan.rounds ? 60 : 90)
         })
+})
+
+test("the profile counts levels, sessions and the best of each test", () => {
+  assert.equal(characterLevel(initial), 1)
+  assert.equal(sessionsDone(initial), 0)
+  assert.deepEqual(bestTests(initial), [])
+  const entry = { level: 0, checked: [], note: "" }
+  const data = {
+    ...initial,
+    level: { Strength: 8, Yoga: 2, Books: 1 },
+    weeks: {
+      [key]: {
+        order: initial.schedule,
+        entries: { 0: { ...entry, done: true }, 2: { ...entry, done: false } },
+      },
+    },
+    maxTests: [
+      { level: 2, exercise: "Push-ups" as const, date: key, reps: 20 },
+      { level: 5, exercise: "Push-ups" as const, date: key, reps: 15 },
+      {
+        level: 8,
+        exercise: "Dumbbell squat" as const,
+        date: key,
+        reps: 5,
+        kg: 20,
+        practice: true,
+      },
+    ],
+  }
+  assert.equal(characterLevel(data), 12)
+  assert.equal(sessionsDone(data), 1)
+  assert.deepEqual(
+    bestTests(data).map((t) => [t.exercise, t.kg, t.reps]),
+    [
+      ["Push-ups", undefined, 20],
+      ["Dumbbell squat", 20, 5],
+    ]
+  )
 })

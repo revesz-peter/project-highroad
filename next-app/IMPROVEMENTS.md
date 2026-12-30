@@ -7,17 +7,18 @@ Keep the constellation view focused on choosing a skill. Put details where they 
 - The sword, lotus and book each have 30 stars. The level list previews locked sessions and reading prompts. Exercise checks and logged sets illuminate the approach to each branch.
 - Strength supports optional weight and rep records by movement, program, side and ladder rung. A previous matching workout is available inside the exercise.
 - The sky opens on today's skill and session. The player keeps the screen on, starts the rest after each logged set and signals when it ends.
+- The profile is a character sheet with name, password, data download and best MAX results. Guests start without waiting for the server.
 - The Strength home shortcut resumes an unfinished branch. Side selection and the rest deadline persist on reload. Test on a physical phone and with a disposable signed-in account before release.
 
 ## Recommended next · 30 December 2026
 
 Ordered by how much each one helps on a normal training day.
 
-1. **Install and train offline.** Add a home-screen icon and full-screen launch, then cache the app, cues and photos. Queue changes until the connection returns. This covers item 5 below.
+1. **Train offline.** The app installs to the home screen, but still needs a connection to open. Cache the app, cues and photos, and queue changes until the connection returns. This covers item 5 below.
 2. **Suggest the next weight.** Use the sets already logged. This is item 1 below.
 3. **A level-up moment.** The constellation line ignites, the new star flares and the level number rolls over, with an optional sound. Skip travel under reduced motion.
 4. **A weekly letter.** An opt-in Sunday email: sessions done, stars earned, what opens next. Neon only sends account codes, so this one needs an email service such as Resend, a schedule, a stored opt-in and an unsubscribe link.
-5. **Account basics.** Confirm the email at sign-up, change the password, export progress and delete the account.
+5. **Finish the account.** Confirm the email at sign-up, and add deletion through our own server route, because Neon's endpoint isn't available.
 
 ## Next release · Training history
 

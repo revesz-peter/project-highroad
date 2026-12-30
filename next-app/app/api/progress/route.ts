@@ -23,7 +23,11 @@ export async function GET() {
       [account.id]
     )
     return json({
-      account: { id: account.id, email: account.email },
+      account: {
+        id: account.id,
+        email: account.email,
+        name: account.name || account.email.split("@")[0],
+      },
       progress: row?.progress ?? null,
       revision: row?.revision ?? 0,
     })

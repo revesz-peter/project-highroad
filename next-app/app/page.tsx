@@ -13,8 +13,8 @@ import {
 import { ChevronLeft, ChevronRight, LockKeyhole } from "lucide-react"
 import { useSwipe } from "./use-swipe"
 import { resumeStrength } from "./sets"
-import { AccountMenu, useProgress } from "./account"
-import { Hud, Footer, WeekView } from "./hud"
+import { AccountMenu, useProgress, type AccountHandle } from "./account"
+import { Hud, Knot, Footer, WeekView } from "./hud"
 import {
   books,
   levels,
@@ -96,6 +96,7 @@ export default function Page() {
   const confirmation = useRef<HTMLDialogElement>(null)
   const state = useProgress()
   const { data, save } = state
+  const menu = useRef<AccountHandle>(null)
   const [today, setToday] = useState("")
 
   const [center, setCenter] = useState<Path | null>(null)
@@ -295,11 +296,11 @@ export default function Page() {
       <div className={"app " + active + (focus ? " detailed" : "")}>
         <Night path={active} branch={branch} selected={focus?.level} />
         <Hud
-          {...{ start, week, data, offset }}
+          {...{ start, week, data }}
           back={focus ? home : undefined}
           openWeek={() => setCalendar(true)}
         />
-        <AccountMenu state={state} />
+        <AccountMenu state={state} ref={menu} />
         {focus && path ? (
           <main className="detail" ref={detail} {...swipeSession}>
             <section className="tree" aria-label={path + " levels"}>
@@ -326,6 +327,11 @@ export default function Page() {
               start={start}
               data={data}
               save={save}
+              keep={
+                state.status === "guest"
+                  ? () => menu.current?.signup()
+                  : undefined
+              }
               {...focus}
               open={open}
               nextWeek={(updated = data) => {
@@ -444,7 +450,7 @@ export default function Page() {
                 <p>{description[active]}</p>
               )}
               <button
-                className="begin"
+                className={"begin" + (action.length > 21 ? " long" : "")}
                 onClick={() => {
                   if (!resume) return choose(active)
                   const weeks = Math.round(
@@ -457,8 +463,9 @@ export default function Page() {
                   window.scrollTo(0, 0)
                 }}
               >
+                <Knot />
                 <span>{action}</span>
-                <ChevronRight size={19} aria-hidden />
+                <Knot />
               </button>
             </motion.div>
           </main>

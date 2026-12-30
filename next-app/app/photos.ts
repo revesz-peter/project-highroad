@@ -1,7 +1,7 @@
 import type { Lift, PoseId } from "./plans"
 
 export function photoFile(id: string) {
-  return id + (id === "mabu" ? ".gif" : ".jpg")
+  return id + (id === "mabu" ? ".gif" : ".webp")
 }
 type Frame = [file: string, cue: string]
 export type PhotoGuide = Frame[]

@@ -98,6 +98,10 @@ a {
 }
 .frost {
   background-image: url("/frost.webp");
+  background-image: image-set(
+    url("/frost.avif") type("image/avif"),
+    url("/frost.webp") type("image/webp")
+  );
   transform: scale(1.13) translateX(-4%);
   filter: saturate(0.91);
 }
@@ -107,6 +111,10 @@ a {
 }
 .ember {
   background-image: url("/ember.webp");
+  background-image: image-set(
+    url("/ember.avif") type("image/avif"),
+    url("/ember.webp") type("image/webp")
+  );
   opacity: 0;
   transform: scale(1.18);
 }
@@ -179,7 +187,6 @@ footer,
 }
 .rail,
 .stat,
-.plaque,
 footer,
 .back,
 .day,
@@ -232,37 +239,6 @@ footer,
 .stat b {
   font-weight: 550;
 }
-.plaque {
-  margin-top: 5px;
-  font-size: clamp(16px, 1.25vw, 23px);
-  min-height: clamp(29px, 4.1svh, 46px);
-  justify-content: center;
-  gap: 12px;
-  width: min(23vw, 390px);
-  position: relative;
-  isolation: isolate;
-  --corner: clamp(28px, 4.7svh, 52px);
-}
-.plaque:before,
-.plaque:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    calc(100% - var(--corner)) 100%,
-    var(--corner) 100%
-  );
-  background: var(--metal);
-  z-index: -1;
-}
-.plaque:after {
-  inset: 2px 5px;
-  background: #070709;
-  --corner: clamp(24px, 4.2svh, 48px);
-}
-.plaque:hover,
 .rail:hover {
   --metal: #ddd;
 }
@@ -1134,9 +1110,6 @@ dialog::backdrop {
   .gauge {
     width: 16vw;
   }
-  .plaque {
-    width: 32vw;
-  }
 }
 @media (max-width: 800px) {
   .app {
@@ -1232,15 +1205,6 @@ dialog::backdrop {
     padding: 0 1vw;
   }
 
-  .plaque {
-    width: 43vw;
-    font-size: 16px;
-    min-height: 31px;
-    --corner: 30px;
-  }
-  .plaque:after {
-    --corner: 25px;
-  }
   footer {
     gap: 0;
     justify-content: space-evenly;
@@ -1337,9 +1301,6 @@ dialog::backdrop {
 @media (max-width: 410px) {
   .stat small {
     font-size: 10px;
-  }
-  .plaque {
-    width: 45vw;
   }
   .gauge.ice {
     width: 10vw;
@@ -1613,16 +1574,6 @@ dialog {
   .stat small,
   footer .stat small {
     font-size: 10px;
-  }
-  .plaque {
-    min-height: 24px;
-    font-size: 14px;
-    margin-top: 3px;
-    width: 28vw;
-    --corner: 22px;
-  }
-  .plaque:after {
-    --corner: 19px;
   }
   .back {
     top: 2px;
@@ -2502,23 +2453,6 @@ dialog {
 .overview .neighbor .node.locked .spark {
   scale: 0.67;
 }
-.launch-guide {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffe2ae;
-  gap: 6px;
-  min-height: 44px;
-}
-.launch-guide {
-  width: 100%;
-  font: 430 18px var(--display);
-  background: linear-gradient(90deg, transparent, #c6dcff12, transparent);
-  border-bottom: 1px solid var(--edge);
-}
-.launch-guide:hover {
-  color: white;
-}
 .password-field {
   position: relative;
 }
@@ -2900,64 +2834,58 @@ dialog {
   }
 }
 
-/* The next step borrows the plaque that hangs below the header rail. */
+/* The next step is a small copy of the header rail, knots included. */
 .begin,
 .launch-guide {
   position: relative;
-  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 6px 38px;
-  color: var(--silver);
-  background: none;
+  width: fit-content;
+  min-width: 150px;
+  /* Leaves room for a knot on each side. */
+  max-width: calc(100% - 78px);
+  height: 40px;
+  padding: 0 16px;
+  color: white;
+  background: #020205d9;
   border: 0;
-  font: 430 20px/1.25 var(--display);
+  border-block: 2px solid var(--metal);
+  box-shadow: 0 2px 4px #0006;
+  font: 420 20px/1.2 var(--display);
   text-shadow: var(--shadow);
   touch-action: manipulation;
 }
-.begin::before,
+.begin > span,
+.launch-guide > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A taller tap area that also covers the knots. */
 .begin::after,
-.launch-guide::before,
 .launch-guide::after {
-  --corner: 26px;
   content: "";
   position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--metal);
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    calc(100% - var(--corner)) 100%,
-    var(--corner) 100%
-  );
-}
-.begin::after,
-.launch-guide::after {
-  --corner: 23px;
-  inset: 2px 5px;
-  background: #070709;
+  inset: -5px -36px;
 }
 .explain .begin {
-  width: min(330px, 100%);
-  margin: 12px auto 0;
-  font-size: clamp(19px, 1.4vw, 25px);
+  margin: 14px auto 5px;
+  font-size: clamp(20px, 1.45vw, 25px);
+}
+/* Long book titles stay on one line. */
+.explain .begin.long {
+  padding: 0 8px;
+  font-size: clamp(13.5px, 4.3vw, 20px);
 }
 .launch-guide {
-  width: min(330px, 100%);
-  margin: 6px auto 12px;
-}
-.begin svg,
-.launch-guide svg {
-  flex-shrink: 0;
+  margin: 10px auto 14px;
 }
 .begin:hover,
-.launch-guide:hover {
+.begin:active,
+.launch-guide:hover,
+.launch-guide:active {
   --metal: #ddd;
-  color: white;
 }
 .explain p {
   font-size: clamp(16px, 1.2vw, 21px);
@@ -3145,4 +3073,121 @@ footer {
 .overview .node.locked.distant .spark {
   scale: 0.6;
   opacity: 0.55;
+}
+
+footer nav {
+  display: contents;
+}
+/* Keep a focused control clear of the fixed bottom bar. */
+html {
+  scroll-padding-bottom: 110px;
+}
+.page-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The account as a character sheet. */
+.character {
+  font-family: var(--display);
+}
+.access .character h2 {
+  overflow-wrap: anywhere;
+}
+.character small {
+  color: var(--muted);
+}
+.access .character-line {
+  display: flex;
+  justify-content: space-between;
+  margin: 12px 0;
+  padding: 8px 2px;
+  border-block: 1px solid var(--edge);
+  font-size: 20px;
+  color: white;
+}
+.character-line small {
+  font-size: 14px;
+  text-transform: uppercase;
+}
+.character-skills {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.character-skills li {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  font-size: 18px;
+}
+.character-skills span:first-child {
+  width: 88px;
+  text-transform: uppercase;
+}
+.character-skills b {
+  width: 34px;
+}
+.character-skills .gauge {
+  flex: 1;
+}
+.character-tests {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--edge);
+}
+.character-tests div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+}
+.character-tests dd {
+  margin: 0;
+  color: #ffe2ae;
+}
+.access .character-account {
+  margin: 12px 0 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--edge);
+  font-family: "Source Sans 3 Variable", sans-serif;
+}
+.character-account small {
+  display: block;
+  font-size: 15px;
+}
+.character-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 16px;
+}
+.routine .keep {
+  margin-top: 12px;
+  font-size: 15px;
+}
+.keep button {
+  min-height: 44px;
+  color: #ffe2ae;
+}
+
+/* The rail is the only way into the week, so its tap area is taller than it looks. */
+.rail:after {
+  content: "";
+  position: absolute;
+  inset: -7px 0 -3px;
+}
+
+/* Skyrim's own spacing: the level starts 36% along the bar, the last part 80%.
+   Portrait phones have no room for that and space the three parts evenly. */
+@media (min-width: 631px), (orientation: landscape) {
+  .rail {
+    display: grid;
+    grid-template-columns: 33% 44% 1fr;
+    justify-content: start;
+    padding: 0 0 0 1.9vw;
+  }
 }
