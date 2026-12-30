@@ -38,6 +38,7 @@ import {
   unlocked,
   earnedStars,
   needsTest,
+  weekday,
   branchesDone,
   sessionAt,
 } from "./planner"
@@ -97,7 +98,7 @@ export default function Page() {
   const { data, save } = state
   const [today, setToday] = useState("")
 
-  const [center, setCenter] = useState<Path>("Strength")
+  const [center, setCenter] = useState<Path | null>(null)
   const [calendar, setCalendar] = useState(false)
   const [lock, setLock] = useState<{ path: Path; level: number } | null>(null)
   const [offset, setOffset] = useState(0)
@@ -121,6 +122,9 @@ export default function Page() {
   )
   const key = dateKey(start)
   const week = getWeek(data, key)
+  // Only the current week has a today.
+  const day =
+    today && !offset ? weekday(new Date(today + "T12:00:00")) : undefined
   const path = focus && week.order[focus.slot]
   const branch =
     focus && path
@@ -179,15 +183,19 @@ export default function Page() {
     p: Path,
     level = p === "Books" ? currentBook(data) : data.level[p]
   ) {
-    open(firstSlot(data, week, p), level)
+    open(firstSlot(data, week, p, day), level)
   }
   function selectBranch(n: number) {
     if (!focus || !path) return
     if (path === "Books") open(focus.slot, groupStart(focus.level) + n)
     else open(slots(week, path)[n], focus.level)
   }
-  const active = path || center
-  const nextSlot = firstSlot(data, week, active)
+  // The sky opens on today's skill until another is chosen.
+  const active =
+    path ||
+    center ||
+    (today ? week.order[weekday(new Date(today + "T12:00:00"))] : "Strength")
+  const nextSlot = firstSlot(data, week, active, day)
   const nextLevel = active === "Books" ? currentBook(data) : data.level[active]
   const nextPlan = sessionAt(week, nextSlot, nextLevel, data.strengthMode)
   const nextName = nextPlan?.name ?? books[nextLevel].name
@@ -253,14 +261,14 @@ export default function Page() {
       }
       if (e.key === "Enter" && !focus && e.target === document.body) {
         enter({
-          slot: firstSlot(data, week, active),
+          slot: firstSlot(data, week, active, day),
           level: active === "Books" ? currentBook(data) : data.level[active],
         })
       }
     }
     window.addEventListener("keydown", navigate)
     return () => window.removeEventListener("keydown", navigate)
-  }, [calendar, focus, active, index, week, data, branch, state.status])
+  }, [calendar, focus, active, index, week, data, day, branch, state.status])
   const resume =
     active === "Strength" && !focus && !offset
       ? resumeStrength(data)

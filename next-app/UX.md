@@ -2,12 +2,22 @@
 
 ## The loop
 
-1. **Sky.** Swipe to a skill. The plaque names the next step: Start, Continue, Read, Level up or Take the MAX test.
+1. **Sky.** Opens on today's skill. Swipe to another. The plaque names the next step: Start, Continue, Read, Level up or Take the MAX test.
 2. **Session.** Three stars are the three sessions of the level. Start the workout or practice.
 3. **Player.** One movement per page. Done & next checks it, Skip and swiping do not. Finish on the last page marks everything done.
 4. **Done.** The session offers the next one. After all three, Level up opens.
 
 Every screen has one obvious next step. Anything optional sits behind a tap: program, time breakdown, level list, MAX records.
+
+### Which session is offered
+
+An unfinished session comes first, then today's, then the earliest open one. Missed days are not listed. This Week shows them.
+
+### During a workout
+
+- The screen stays on while the player is open. This needs https.
+- Logging a set starts the rest: 90 seconds between sets, 60 between circuit exercises or ladder rungs, 120 between rounds or ladders. None between sides or after the last set.
+- When rest ends, two bell notes sound and phones that support it vibrate. The bell button turns both off on this device.
 
 ## Gestures
 

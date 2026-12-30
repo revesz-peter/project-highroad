@@ -35,6 +35,7 @@ Read before changing the interface:
 | `app/sky.tsx`, `app/maps.ts`, `app/sigils.tsx` | Constellations, session stars, star field |
 | `app/practice.tsx`, `app/guided-session.tsx` | Session page and step-by-step player |
 | `app/account.tsx` | Progress loading and saving, account dialog |
+| `app/workout-aids.ts` | Screen wake lock, rest sound and vibration |
 | `app/use-swipe.ts` | The only swipe implementation |
 | `app/planner.ts`, `app/sets.ts`, `app/timing.ts` | Pure rules. Tested, no React |
 | `app/plans.ts` | Programs, poses and books |

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ChevronLeft, ChevronRight, X, Check } from "lucide-react"
 import { type Routine, type StrengthMode } from "./plans"
 import { Movement, Finish } from "./movement"
+import { useWakeLock } from "./workout-aids"
 import { useSwipe } from "./use-swipe"
 import { BellPractice, Ladder } from "./strength-controls"
 
@@ -32,6 +33,7 @@ export function GuidedSession({
   close,
   complete,
 }: Props) {
+  useWakeLock()
   const count = plan.moves.length
   const rounds = plan.rounds ?? 1
   const intro = Number(strength) + Number(!!plan.handling)

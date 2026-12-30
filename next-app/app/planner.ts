@@ -342,7 +342,18 @@ export function previousTest(
     .sort((a, b) => b.level - a.level)[0]
 }
 
-export function firstSlot(data: Progress, week: Week, path: Path) {
+// The weekday as a slot. Monday is 0.
+export function weekday(date: Date) {
+  return (date.getDay() + 6) % 7
+}
+
+// Work in progress comes first, then today's session, then the earliest open one.
+export function firstSlot(
+  data: Progress,
+  week: Week,
+  path: Path,
+  today?: number
+) {
   const indices = slots(week, path)
   const done = branchesDone(data, path, data.level[path])
   if (path === "Strength") {
@@ -365,6 +376,13 @@ export function firstSlot(data: Progress, week: Week, path: Path) {
       )
     if (active.length) return active[0]
   }
+  if (
+    today !== undefined &&
+    week.order[today] === path &&
+    !week.entries[today]?.done &&
+    !done[indices.indexOf(today)]
+  )
+    return today
   return (
     indices.find((i, n) => !done[n] && !week.entries[i]?.done) ??
     indices.find((i) => !week.entries[i]?.done) ??

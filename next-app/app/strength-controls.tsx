@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
-import { ChevronDown, Timer, X, Orbit } from "lucide-react"
+import { Bell, BellOff, ChevronDown, Timer, X, Orbit } from "lucide-react"
 import { sessionTime } from "./timing"
+import { armChime, restOver, setSound, soundOn } from "./workout-aids"
 import { BellPath } from "./bell-path"
 import { Demo } from "./demo"
 import {
@@ -70,6 +71,7 @@ export function Ladder({ rungs, sides }: { rungs: number[]; sides: boolean }) {
   )
 }
 
+// Remount with a new key when `end` changes.
 export function RestClock({
   circuit,
   end,
@@ -82,12 +84,16 @@ export function RestClock({
   const [left, setLeft] = useState(() =>
     Math.max(0, Math.ceil((end - Date.now()) / 1000))
   )
+  const [sound, setSoundState] = useState(soundOn)
   useEffect(() => {
-    if (!end) return
+    if (end <= Date.now()) return
     const id = setInterval(() => {
       const seconds = Math.max(0, Math.ceil((end - Date.now()) / 1000))
       setLeft(seconds)
-      if (!seconds) clearInterval(id)
+      if (seconds) return
+      clearInterval(id)
+      // Stay quiet when the phone wakes long after the rest ended.
+      if (Date.now() - end < 5000) restOver()
     }, 250)
     return () => clearInterval(id)
   }, [end])
@@ -104,10 +110,7 @@ export function RestClock({
               : "Ready"}
           </strong>
           <button
-            onClick={() => {
-              setEnd(0)
-              setLeft(0)
-            }}
+            onClick={() => setEnd(0)}
             aria-label={left ? "Stop rest timer" : "Reset rest timer"}
           >
             <X size={17} />
@@ -119,7 +122,7 @@ export function RestClock({
             key={n}
             aria-label={"Rest " + n + " seconds"}
             onClick={() => {
-              setLeft(n)
+              armChime()
               setEnd(Date.now() + n * 1000)
             }}
           >
@@ -127,6 +130,17 @@ export function RestClock({
           </button>
         ))
       )}
+      <button
+        aria-label="Sound when rest ends"
+        aria-pressed={sound}
+        onClick={() => {
+          setSound(!sound)
+          setSoundState(!sound)
+          if (!sound) armChime()
+        }}
+      >
+        {sound ? <Bell size={16} /> : <BellOff size={16} />}
+      </button>
     </div>
   )
 }

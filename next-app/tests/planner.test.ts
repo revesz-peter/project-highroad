@@ -12,6 +12,7 @@ import {
   recordTest,
   needsTest,
   previousTest,
+  weekday,
   branchesDone,
   firstSlot,
   earnedStars,
@@ -606,6 +607,7 @@ import {
   previousSets,
   resumeStrength,
   updateSets,
+  restAfter,
   type LoggedSet,
 } from "../app/sets"
 import { difficulty } from "../app/plans"
@@ -840,4 +842,37 @@ test("the auth bridge copies cookies and vouches only for its own origin", () =>
     host
   )
   assert.equal(foreign.get("origin"), "http://evil.example")
+})
+
+test("today's session comes first", () => {
+  const week = getWeek(initial, key)
+  // Strength is Monday, Wednesday, Friday. Books is Sunday.
+  assert.equal(firstSlot(initial, week, "Strength"), 0)
+  assert.equal(firstSlot(initial, week, "Strength", 2), 2)
+  // On another skill's day, catch up from the start.
+  assert.equal(firstSlot(initial, week, "Strength", 3), 0)
+  const data = saveEntry(initial, key, 2, {
+    level: 0,
+    checked: [],
+    done: true,
+    note: "",
+  })
+  assert.equal(firstSlot(data, getWeek(data, key), "Strength", 2), 0)
+  assert.equal(weekday(new Date(2026, 11, 28)), 0)
+  assert.equal(weekday(new Date(2027, 0, 3)), 6)
+})
+
+test("rest follows sides, rungs, rounds and exercise changes", () => {
+  const log = (n: number) => Array.from({ length: n }, () => ({ reps: 5 }))
+  for (const mode of strengthModes)
+    for (const level of programs[mode])
+      for (const plan of level.sessions)
+        plan.moves.forEach(([, dose], i) => {
+          const { total } = setTarget(plan, i, [])
+          const last = i === plan.moves.length - 1
+          if (/side|hand/.test(dose))
+            assert.equal(restAfter(plan, i, log(1)), 0)
+          const end = restAfter(plan, i, log(total))
+          assert.equal(end, last ? 0 : plan.rounds ? 60 : 90)
+        })
 })

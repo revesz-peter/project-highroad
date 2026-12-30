@@ -10,6 +10,7 @@ import {
 } from "./strength-controls"
 import { Movement, Finish } from "./movement"
 import { Demo } from "./demo"
+import { armChime } from "./workout-aids"
 import { MaxDialog } from "./max-test"
 import {
   useEffect,
@@ -231,7 +232,7 @@ export function PracticeView({
   const rest =
     plan && path === "Strength" && !preview && !entry.done ? (
       <RestClock
-        key={mode}
+        key={mode + (log?.restUntil ?? 0)}
         circuit={!!plan.rounds}
         end={log?.restUntil ?? 0}
         setEnd={(restUntil) =>
@@ -267,7 +268,8 @@ export function PracticeView({
             records={records}
             disabled={preview || entry.done}
             last={previousSets(data, weekKey, slot, mode, demo.lift)}
-            onChange={(sets) =>
+            onChange={(sets) => {
+              armChime()
               save(
                 saveEntry(
                   data,
@@ -276,7 +278,7 @@ export function PracticeView({
                   updateSets(entry, mode, plan, i, sets, Date.now())
                 )
               )
-            }
+            }}
           />
         )}
         <Demo guide={demo} name={name} />

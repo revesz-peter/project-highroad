@@ -68,6 +68,20 @@ export function setTarget(plan: Routine, index: number, sets: LoggedSet[]) {
   }
 }
 
+// Seconds of rest once this set is logged. None between sides, or at the end.
+export function restAfter(plan: Routine, index: number, sets: LoggedSet[]) {
+  const { paired, ladder } = prescription(plan, index)
+  if (paired && sets.length % 2) return 0
+  const n = paired ? sets.length / 2 : sets.length
+  const finished = sets.length >= setTarget(plan, index, sets).total
+  const final = index === plan.moves.length - 1
+  if (finished && final) return 0
+  if (plan.rounds) return final ? 120 : 60
+  if (finished) return 90
+  if (ladder) return n % ladder.length ? 60 : 120
+  return 90
+}
+
 export function updateSets(
   entry: Entry,
   mode: StrengthMode,
@@ -81,13 +95,18 @@ export function updateSets(
   if (entry.done || records.length > total) return entry
   const checked = entry.checked.filter((n) => n !== index)
   if (records.length === total) checked.push(index)
+  const { restUntil, ...rest } = log ?? {}
+  void restUntil
+  const added = records.length > (log?.sets[lift]?.length ?? 0)
+  const seconds = added ? restAfter(plan, index, records) : 0
   return {
     ...entry,
     checked,
     training: {
       ...entry.training,
       [mode]: {
-        ...log,
+        ...rest,
+        ...(seconds ? { restUntil: updated + seconds * 1000 } : {}),
         updated,
         active: lift,
         sets: { ...log?.sets, [lift]: records },
