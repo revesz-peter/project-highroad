@@ -1,6 +1,6 @@
 import type { StrengthMode } from "./plans"
 import { useEffect, useState } from "react"
-import { ChevronDown, ExternalLink } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 
 function DirectionCues({ count }: { count: number }) {
   const [step, setStep] = useState(0)
@@ -40,31 +40,39 @@ function DirectionCues({ count }: { count: number }) {
   )
 }
 
-export function Movement({ level, name }: { level: number; name: string }) {
+export function Movement({
+  level,
+  name,
+  guided = false,
+}: {
+  level: number
+  name: string
+  guided?: boolean
+}) {
   const tier = Math.floor(level / 3)
   const agility = name !== "Pull"
-  const [visible, setVisible] = useState(false)
+  const [visible, setVisible] = useState(guided)
   const rounds = tier < 2 ? 2 : 3
   return (
     <details
       className="guidance prep"
+      open={guided || undefined}
+      name={guided ? undefined : "exercise"}
       onToggle={(e) => setVisible(e.currentTarget.open)}
     >
       <summary>
-        {agility ? "Warm-up & footwork" : "Warm-up & mobility"}
+        Warm-up <span>{agility && level >= 6 ? 12 : 10} min</span>
         <ChevronDown size={16} />
       </summary>
       <p>
-        Walk or march for five minutes. Do five easy squats, five unloaded hip
-        hinges and five shoulder circles each way. Use a comfortable range.
+        March for 5 minutes. Do 5 easy squats, 5 hip hinges and 5 shoulder
+        circles each way.
       </p>
       {agility ? (
         <>
           <p>
-            Clear a dry, level lane. Keep the lane clear of weights. With knees
-            soft and feet apart, take two short steps to one side, stop in
-            balance and return to center. Keep your feet from crossing. Repeat
-            to the other side.
+            On a clear, dry floor, take two short steps left, stop and return to
+            center. Repeat to the right. Keep knees soft and feet apart.
           </p>
           <p>
             {tier === 0
@@ -76,13 +84,6 @@ export function Movement({ level, name }: { level: number; name: string }) {
                   " rounds with a minute of rest. End early if your steps get noisy or unstable."}
           </p>
           {tier >= 2 && visible && <DirectionCues count={tier >= 4 ? 7 : 5} />}
-          <a
-            href="https://www.acefitness.org/resources/everyone/exercise-library/181/lateral-shuffles/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Lateral shuffle demonstration <ExternalLink size={12} />
-          </a>
         </>
       ) : (
         <p>
@@ -102,7 +103,9 @@ export function Finish({
   name,
   level,
   mode,
+  guided = false,
 }: {
+  guided?: boolean
   name: string
   level: number
   mode: StrengthMode
@@ -111,9 +114,13 @@ export function Finish({
     (mode === "Mixed" || mode === "Monk") &&
     (name === "Pull" || name === "Legs & core")
   return (
-    <details className="guidance">
+    <details
+      className="guidance finish"
+      open={guided || undefined}
+      name={guided ? undefined : "exercise"}
+    >
       <summary>
-        {carry ? "Optional carry & cool-down" : "Cool-down"}
+        Cool-down <span>5 min</span>
         <ChevronDown size={16} />
       </summary>
       {carry && (
@@ -132,28 +139,13 @@ export function Finish({
             hip hinge before changing hands. Rest a minute between rounds. Skip
             if your grip is tired.
           </p>
-          <a
-            href="https://www.acefitness.org/resources/everyone/exercise-library/389/suitcase-carry/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Suitcase carry demonstration <ExternalLink size={12} />
-          </a>
         </>
       )}
       <p>
-        Walk easily for four minutes. Then with hands on a wall, step one foot
-        back. Keep the rear heel down and knee straight. Ease forward until you
-        feel a gentle calf stretch. Hold for 20–30 seconds per side. Breathe
-        freely and avoid bouncing.
+        Walk for 4 minutes. Face a wall, hands supported. Step one foot back,
+        heel down and knee straight. Lean forward gently for 30 seconds, then
+        switch legs.
       </p>
-      <a
-        href="https://www.mayoclinic.org/diseases-conditions/achilles-tendon-rupture/multimedia/calf-stretch-exercise/img-20008632"
-        target="_blank"
-        rel="noreferrer"
-      >
-        Calf stretch photo <ExternalLink size={12} />
-      </a>
     </details>
   )
 }

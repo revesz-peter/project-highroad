@@ -1,3 +1,4 @@
+import { useSwipe } from "./use-swipe"
 import Image from "next/image"
 import { useState } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
@@ -23,9 +24,10 @@ export function Demo({
   const credit = credits[file as keyof typeof credits]
   const next = (step: number) =>
     setIndex((i) => (i + step + frames.length) % frames.length)
+  const swipe = useSwipe(next, { enabled: frames.length > 1 })
   return (
     <figure className="demo">
-      <div className="photo">
+      <div className="photo" {...swipe}>
         <Image
           key={file}
           fill
@@ -50,29 +52,7 @@ export function Demo({
           {cue}
         </span>
         <small>
-          {credit ? (
-            <>
-              <a href={credit[3]!} target="_blank" rel="noreferrer">
-                {credit[0]}
-              </a>{" "}
-              ·{" "}
-              {credit[2] ? (
-                <a href={credit[2]} target="_blank" rel="noreferrer">
-                  {credit[1]}
-                </a>
-              ) : (
-                credit[1]
-              )}
-            </>
-          ) : (
-            <a
-              href="https://github.com/yuhonas/free-exercise-db#license--attribution"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Free Exercise DB
-            </a>
-          )}
+          {credit ? credit[0] + " · " + credit[1] : "Free Exercise DB"}
         </small>
       </figcaption>
     </figure>

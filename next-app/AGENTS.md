@@ -15,3 +15,45 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Highroad
+
+A personal strength, yoga and reading planner that looks and feels like Skyrim's skill menu. Next.js App Router, React, plain CSS, Neon Postgres and Neon Auth. One page, no routes.
+
+Read before changing the interface:
+
+- [UI.md](UI.md): the Skyrim look, which parts are fixed, tokens and components
+- [UX.md](UX.md): screens, workflows, gestures and wording
+- [UX-AUDIT.md](UX-AUDIT.md): what was found, fixed and still open
+
+### Where things live
+
+| Path | Holds |
+| --- | --- |
+| `app/page.tsx` | View state, week offset, sky and session navigation, history |
+| `app/hud.tsx` | Header rail, plaque, bottom bar, week dialog |
+| `app/sky.tsx`, `app/maps.ts`, `app/sigils.tsx` | Constellations, session stars, star field |
+| `app/practice.tsx`, `app/guided-session.tsx` | Session page and step-by-step player |
+| `app/account.tsx` | Progress loading and saving, account dialog |
+| `app/use-swipe.ts` | The only swipe implementation |
+| `app/planner.ts`, `app/sets.ts`, `app/timing.ts` | Pure rules. Tested, no React |
+| `app/plans.ts` | Programs, poses and books |
+| `lib/auth/local-http.ts`, `proxy.ts` | Sign-in over plain http on private networks |
+| `lib/progress-schema.ts` | Validation of saved progress |
+
+### Commands
+
+`pnpm dev`, `pnpm dev:phone` (reachable over Wi-Fi), `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm build`.
+
+Run test, typecheck and lint after every change. For interface changes, also check 320 × 640, 390 × 844, 844 × 390 and 1440 × 810.
+
+### Rules
+
+- Keep saved data readable. A change to `Progress` needs a matching change in `progress-schema.ts` and a migration test.
+- Rank changes only through `advanceLevel`. Swipes and arrows never grant credit.
+- Guests must be able to use everything except sync, even when the server is down.
+- `lib/random-uuid.ts` must be imported before `@neon/auth/next`. Without it the app crashes on a phone over http.
+- The Neon auth client throws rejected requests. Read the server's code from `error.error.code`.
+- The local http bridge must never apply to https or public hosts.
+- `.env.local` points at the production Neon branch. Delete any test account you create.
+- `STRENGTH.md` and `TRAINING.md` hold the training research. Read them before editing exercises.

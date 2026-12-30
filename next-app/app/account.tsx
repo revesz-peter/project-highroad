@@ -1,9 +1,23 @@
 "use client"
 
+import "@/lib/random-uuid"
 import { createAuthClient } from "@neon/auth/next"
 import { useEffect, useRef, useState, type FormEvent } from "react"
-import { CloudCheck, CloudUpload, CloudAlert, X } from "lucide-react"
-import { initial, readProgress, storageKey, type Progress } from "./planner"
+import {
+  Eye,
+  EyeOff,
+  CloudCheck,
+  CloudUpload,
+  CloudAlert,
+  X,
+} from "lucide-react"
+import {
+  initial,
+  normalizeProgress,
+  readProgress,
+  storageKey,
+  type Progress,
+} from "./planner"
 
 const auth = createAuthClient()
 type Account = { id: string; email: string }
@@ -18,6 +32,50 @@ type Status =
   | "failed"
   | "localError"
 const sessionKey = "highroad.session-change"
+// Set while this browser is signed in, so an outage never shows guest data as
+// the account's. Without it, guests keep training when the server is down.
+const signedInKey = "highroad.signed-in"
+
+type Mode = "signin" | "signup" | "forgot" | "reset"
+const titles: Record<Mode, string> = {
+  signin: "Sign in",
+  signup: "Create account",
+  forgot: "Reset password",
+  reset: "Enter your code",
+}
+const intros: Record<Mode, string> = {
+  signin: "Pick up your progress on this device.",
+  signup:
+    "Optional. An account saves your progress and syncs it across devices.",
+  forgot: "We’ll email you a code to set a new password.",
+  reset: "If that email has an account, a code is on its way. Check spam too.",
+}
+const actions: Record<Mode, string> = {
+  signin: "Sign in",
+  signup: "Create account",
+  forgot: "Email me a code",
+  reset: "Save password and sign in",
+}
+const problems: Record<string, string> = {
+  INVALID_EMAIL_OR_PASSWORD: "That email and password don’t match.",
+  USER_ALREADY_EXISTS:
+    "This email already has an account. Enter its password to sign in.",
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL:
+    "This email already has an account. Enter its password to sign in.",
+  INVALID_OTP: "That code isn’t right. Check the latest email.",
+  OTP_EXPIRED: "That code expired. Request a new one.",
+  TOO_MANY_ATTEMPTS: "Too many attempts. Request a new code.",
+  PASSWORD_TOO_SHORT: "Use at least 8 characters.",
+  INVALID_ORIGIN:
+    "Sign-in isn’t enabled for this web address. Your progress is still saved on this device.",
+}
+
+function remember(signedIn: boolean) {
+  try {
+    if (signedIn) localStorage.setItem(signedInKey, "1")
+    else localStorage.removeItem(signedInKey)
+  } catch {}
+}
 
 export function useProgress() {
   const [data, setData] = useState(initial)
@@ -38,9 +96,14 @@ export function useProgress() {
         local = false
       }
       try {
-        const r = await fetch("/api/progress", { cache: "no-store" })
+        // A dead connection shouldn't hold the app on its loading state.
+        const r = await fetch("/api/progress", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(12000),
+        })
         if (!active) return
         if (r.status === 401) {
+          remember(false)
           setData(localData)
           setStatus(local ? "guest" : "localError")
           return
@@ -49,12 +112,20 @@ export function useProgress() {
         const state = await r.json()
         if (!active) return
         setGuest(localData)
+        remember(true)
         setAccount(state.account)
         revision.current = state.revision
-        setData(state.progress ?? initial)
+        setData(normalizeProgress(state.progress ?? initial))
         setStatus(!state.progress && localData !== initial ? "choose" : "saved")
       } catch {
-        if (active) setStatus("failed")
+        if (!active) return
+        let signedIn = false
+        try {
+          signedIn = !!localStorage.getItem(signedInKey)
+        } catch {}
+        if (signedIn) return setStatus("failed")
+        setData(localData)
+        setStatus(local ? "guest" : "localError")
       }
     }
     void load()
@@ -156,7 +227,9 @@ export function AccountMenu({ state }: { state: State }) {
   const { status, account, guest, save, flush, reload } = state
 
   const dialog = useRef<HTMLDialogElement>(null)
-  const [signup, setSignup] = useState(false)
+  const [revealed, setRevealed] = useState(false)
+  const [mode, setMode] = useState<Mode>("signin")
+  const signup = mode === "signup"
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState("")
   const needsChoice = status === "choose"
@@ -179,7 +252,35 @@ export function AccountMenu({ state }: { state: State }) {
     const password = String(form.get("password"))
     setBusy(true)
     setMessage("")
+    function failed(error: { code?: string; message?: string } | null) {
+      if (!error) return false
+      if (error.code?.startsWith("USER_ALREADY_EXISTS")) setMode("signin")
+      setMessage(
+        problems[error.code ?? ""] ||
+          error.message ||
+          "Something went wrong. Please try again."
+      )
+      return true
+    }
     try {
+      if (!account && mode === "forgot") {
+        const sent = await auth.emailOtp.sendVerificationOtp({
+          email,
+          type: "forget-password",
+        })
+        if (!failed(sent.error)) setMode("reset")
+        return
+      }
+      if (!account && mode === "reset") {
+        const reset = await auth.emailOtp.resetPassword({
+          email,
+          otp: String(form.get("code")).trim(),
+          password,
+        })
+        if (failed(reset.error)) return
+        // The code is spent. If the sign-in below fails, retry from there.
+        setMode("signin")
+      }
       const result = account
         ? await auth.signOut()
         : signup
@@ -189,27 +290,38 @@ export function AccountMenu({ state }: { state: State }) {
               name: email.split("@")[0],
             })
           : await auth.signIn.email({ email, password })
-      if (result.error) {
-        setMessage(result.error.message || "Unable to continue. Try again.")
-        return
-      }
+      if (failed(result.error)) return
       if (!account) {
         const check = await fetch("/api/auth/get-session", {
           cache: "no-store",
         })
         if (!check.ok || !(await check.json())?.user) {
           setMessage(
-            "Session unavailable. Check that cookies are allowed, then sign in."
+            "Your browser blocked the sign-in cookie. Allow cookies for this site, then sign in."
           )
+          setMode("signin")
           return
         }
       }
       refresh()
-    } catch {
-      setMessage("Could not reach sign-in. Please try again.")
+    } catch (cause) {
+      // The Neon client throws rejected requests. The server's own code and
+      // message sit on `error`. Anything else is a network failure.
+      const answer = (cause as { error?: { code?: string; message?: string } })
+        .error
+      if (answer?.code || answer?.message) failed(answer)
+      else
+        setMessage(
+          "Can’t reach the server. Check your connection and try again."
+        )
     } finally {
       setBusy(false)
     }
+  }
+  function change(next: Mode) {
+    setRevealed(false)
+    setMode(next)
+    setMessage("")
   }
   function choose(progress: Progress) {
     save(progress)
@@ -271,7 +383,8 @@ export function AccountMenu({ state }: { state: State }) {
         }}
         onClose={() => {
           setMessage("")
-          setSignup(false)
+          setRevealed(false)
+          setMode("signin")
           dialog.current?.querySelector("form")?.reset()
         }}
       >
@@ -292,9 +405,7 @@ export function AccountMenu({ state }: { state: State }) {
               ? "Bring your progress?"
               : account
                 ? "Account"
-                : signup
-                  ? "Create account"
-                  : "Sign in"}
+                : titles[mode]}
           </h2>
           {needsChoice ? (
             <>
@@ -341,47 +452,101 @@ export function AccountMenu({ state }: { state: State }) {
             </>
           ) : (
             <>
-              <p>Save your progress across devices.</p>
+              <p>{intros[mode]}</p>
               <label>
                 Email
                 <input
                   type="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  inputMode="email"
+                  enterKeyHint={mode === "forgot" ? "send" : "next"}
                   name="email"
-                  autoComplete="email"
+                  autoComplete="username"
                   required
                 />
               </label>
-              <label>
-                Password
-                <input
-                  type="password"
-                  name="password"
-                  autoComplete={signup ? "new-password" : "current-password"}
-                  minLength={8}
-                  maxLength={128}
-                  placeholder={signup ? "At least 8 characters" : ""}
-                  required
-                />
-              </label>
+              {mode === "reset" && (
+                <label>
+                  Code from the email
+                  <input
+                    name="code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    enterKeyHint="next"
+                    maxLength={12}
+                    required
+                  />
+                </label>
+              )}
+              {mode !== "forgot" && (
+                <>
+                  <label htmlFor="access-password">
+                    {mode === "reset" ? "New password" : "Password"}
+                  </label>
+                  <div className="password-field">
+                    <input
+                      id="access-password"
+                      enterKeyHint="go"
+                      type={revealed ? "text" : "password"}
+                      name="password"
+                      autoComplete={
+                        mode === "signin" ? "current-password" : "new-password"
+                      }
+                      minLength={8}
+                      maxLength={128}
+                      aria-describedby={
+                        mode === "signin" ? undefined : "password-rule"
+                      }
+                      required
+                    />
+                    <button
+                      disabled={busy}
+                      type="button"
+                      aria-label={revealed ? "Hide password" : "Show password"}
+                      onClick={() => setRevealed(!revealed)}
+                    >
+                      {revealed ? <EyeOff size={19} /> : <Eye size={19} />}
+                    </button>
+                  </div>
+                  {mode !== "signin" && (
+                    <small id="password-rule">At least 8 characters</small>
+                  )}
+                </>
+              )}
+              {message && <p role="alert">{message}</p>}
               <div className="actions">
                 <button className="primary" type="submit" disabled={busy}>
-                  {busy ? "Connecting…" : signup ? "Create account" : "Sign in"}
+                  {busy ? "One moment…" : actions[mode]}
                 </button>
                 <button
                   type="button"
                   disabled={busy}
                   className="link"
-                  onClick={() => {
-                    setSignup(!signup)
-                    setMessage("")
-                  }}
+                  onClick={() =>
+                    change(mode === "signin" ? "signup" : "signin")
+                  }
                 >
-                  {signup ? "Sign in instead" : "Create account"}
+                  {mode === "signin"
+                    ? "New here? Create account"
+                    : signup
+                      ? "Have an account? Sign in"
+                      : "Back to sign in"}
                 </button>
+                {(mode === "signin" || mode === "reset") && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className="link quiet"
+                    onClick={() => change("forgot")}
+                  >
+                    {mode === "signin" ? "Forgot password?" : "Send a new code"}
+                  </button>
+                )}
               </div>
             </>
           )}
-          {message && <p role="alert">{message}</p>}
+          {message && (account || needsChoice) && <p role="alert">{message}</p>}
         </form>
       </dialog>
     </>

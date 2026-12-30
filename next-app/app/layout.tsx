@@ -1,7 +1,13 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import "@fontsource-variable/oswald"
 import "@fontsource-variable/source-sans-3"
 import "./globals.css"
+
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: "#05080e",
+  interactiveWidget: "resizes-content",
+}
 
 export const metadata: Metadata = {
   title: "Highroad · Skill Tree",

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react"
-import { ChevronDown, Timer, X, Orbit, ExternalLink } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { ChevronDown, Timer, X, Orbit } from "lucide-react"
 import { sessionTime } from "./timing"
+import { BellPath } from "./bell-path"
 import { Demo } from "./demo"
 import {
   handlingDrills,
@@ -69,9 +70,18 @@ export function Ladder({ rungs, sides }: { rungs: number[]; sides: boolean }) {
   )
 }
 
-export function RestClock({ circuit }: { circuit: boolean }) {
-  const [end, setEnd] = useState(0)
-  const [left, setLeft] = useState(0)
+export function RestClock({
+  circuit,
+  end,
+  setEnd,
+}: {
+  circuit: boolean
+  end: number
+  setEnd: (time: number) => void
+}) {
+  const [left, setLeft] = useState(() =>
+    Math.max(0, Math.ceil((end - Date.now()) / 1000))
+  )
   useEffect(() => {
     if (!end) return
     const id = setInterval(() => {
@@ -120,57 +130,17 @@ export function RestClock({ circuit }: { circuit: boolean }) {
     </div>
   )
 }
-export function StrengthGuide({ mode }: { mode: StrengthMode }) {
-  return (
-    <details className="guidance">
-      <summary>
-        Rest & progression
-        <ChevronDown size={16} />
-      </summary>
-      <p>
-        Read sets × reps from left to right. Work down the list. Rest 1–2
-        minutes between ordinary sets, 2–3 for demanding lifts. Take more time
-        if needed.
-      </p>
-      <p>
-        Leave two clean reps in reserve. When all three days feel comfortable,
-        increase the load slightly or advance one level. Change one thing at a
-        time. Stop if anything hurts.
-      </p>
-      {mode === "Monk" && (
-        <p>
-          This routine pairs a traditional horse stance with modern bodyweight
-          and kettlebell work. Keep breathing during holds and rise early if you
-          lose balance.
-        </p>
-      )}
-      {mode === "Kettlebell" && (
-        <p>
-          Use a bell you can control on the weaker side. A weight suitable for
-          deadlifts may be too heavy for presses. Practice the hinge with
-          deadlifts until you have learned the swing.
-        </p>
-      )}
-      <a
-        href="https://pubmed.ncbi.nlm.nih.gov/41843416/"
-        target="_blank"
-        rel="noreferrer"
-      >
-        ACSM strength guidance ↗
-      </a>
-    </details>
-  )
-}
-
 export function SessionHeading({
   plan,
   level,
+  mode,
 }: {
   plan: Routine
   level: number
+  mode: StrengthMode
 }) {
   const time = sessionTime(plan, level)
-  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDialogElement>(null)
   const phases = [
     ["Warm-up", time.warm],
     ...(time.skill ? [["Bell practice", time.skill]] : []),
@@ -179,22 +149,33 @@ export function SessionHeading({
   ]
   return (
     <>
-      <div className="work-heading">
-        <h3>
-          {plan.name} <small className="difficulty">{difficulty(level)}</small>
-        </h3>
-        <button
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          aria-label={
-            "Estimated time " + time.total + " minutes · Session breakdown"
-          }
-        >
-          <Timer size={15} />≈ {time.total} min <ChevronDown size={15} />
-        </button>
-      </div>
-      {open && (
-        <div className="time-guide">
+      <button
+        onClick={() => ref.current?.showModal()}
+        aria-haspopup="dialog"
+        aria-label={
+          "Estimated time " + time.total + " minutes · Session breakdown"
+        }
+      >
+        <Timer size={15} />≈ {time.total} min
+      </button>
+      <dialog
+        ref={ref}
+        aria-label="Session breakdown"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) ref.current?.close()
+        }}
+      >
+        <div className="sheet time-guide">
+          <button
+            className="dismiss"
+            aria-label="Close session breakdown"
+            onClick={() => ref.current?.close()}
+          >
+            <X size={18} />
+          </button>
+          <h3>
+            {plan.name} · {difficulty(level)}
+          </h3>
           <dl>
             {phases.map(([label, mins]) => (
               <div key={label}>
@@ -214,17 +195,42 @@ export function SessionHeading({
             Take extra recovery as needed. If time runs short, skip the last
             accessory and keep the cool-down.
           </p>
+          <p>
+            Read sets × reps from left to right. Keep two good reps in reserve.
+            When all three days feel easy, add a little weight or advance a
+            level. Stop for pain.
+          </p>
+          {mode === "Kettlebell" && (
+            <p>
+              Use a bell you can control on your weaker side. Go lighter for
+              passes and overhead lifts. Practice deadlifts until you know the
+              swing.
+            </p>
+          )}
+          {mode === "Monk" && (
+            <p>Breathe through the stance and stand up before balance fades.</p>
+          )}
         </div>
-      )}
+      </dialog>
     </>
   )
 }
 
-export function BellPractice({ skill }: { skill: Handling }) {
+export function BellPractice({
+  skill,
+  guided = false,
+}: {
+  skill: Handling
+  guided?: boolean
+}) {
   const { drill, sets, reps } = skill
-  const { name, cue, url } = handlingDrills[drill]
+  const { name, cue } = handlingDrills[drill]
   return (
-    <details name="exercise" className="bell-practice">
+    <details
+      open={guided || undefined}
+      name={guided ? undefined : "exercise"}
+      className="bell-practice"
+    >
       <summary>
         <Orbit className="watch" size={16} />
         {name}
@@ -235,15 +241,15 @@ export function BellPractice({ skill }: { skill: Handling }) {
         <ChevronDown size={16} />
       </summary>
       <p>{cue}</p>
-      {drill === "eight" && <Demo guide={{ drill: "eight" }} name={name} />}
+      {drill === "eight" ? (
+        <Demo guide={{ drill: "eight" }} name={name} />
+      ) : (
+        <BellPath halo={drill === "halo"} />
+      )}
       <p>
-        Allow 90 seconds per set, including rest. Keep the bell light and your
-        hands dry. Clear space around you. Rehearse empty-handed if the grip or
-        path feels uncertain.
+        Use 90 seconds per set including rest. Clear the space and dry your
+        hands. Try it without weight first.
       </p>
-      <a target="_blank" rel="noreferrer" href={url}>
-        {name} demonstration <ExternalLink size={13} />
-      </a>
     </details>
   )
 }

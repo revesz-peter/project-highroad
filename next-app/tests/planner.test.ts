@@ -1,4 +1,11 @@
 import { test } from "node:test"
+import { swipeStep } from "../app/use-swipe"
+import {
+  bridgeCookies,
+  localHost,
+  localRequestHeaders,
+  privateHost,
+} from "../lib/auth/local-http"
 import { strict as assert } from "node:assert"
 import {
   advanceLevel,
@@ -29,12 +36,12 @@ test("a Monday-based week can span a year boundary", () => {
   assert.equal(dateKey(start), key)
   assert.equal(dateKey(shift(start, 7)), "2027-01-04")
 })
-test("all 18 levels require three different branches, in any order", () => {
+test("all 30 levels require three different branches, in any order", () => {
   for (const path of ["Strength", "Yoga"] as const) {
     const [a, b, c] = [4, 0, 2].map((n) => n + Number(path === "Yoga"))
     let data = initial
-    assert.equal(levels[path].length, 18)
-    for (let level = 0; level < 18; level++) {
+    assert.equal(levels[path].length, 30)
+    for (let level = 0; level < 30; level++) {
       const start = shift(new Date(2026, 11, 28), level * 14)
       const k = dateKey(start),
         later = dateKey(shift(start, 7))
@@ -76,9 +83,9 @@ test("all 18 levels require three different branches, in any order", () => {
       data = advanceLevel(data, later, c)
       assert.equal(data.weeks[k].entries[a], entry)
     }
-    assert.equal(data.level[path], 17)
+    assert.equal(data.level[path], 29)
     assert.equal(data.level.Books, 0)
-    assert.equal(earnedStars(data, path), 18)
+    assert.equal(earnedStars(data, path), 30)
   }
 })
 test("book sets allow choices but reject skips and duplicate finishes", () => {
@@ -297,7 +304,7 @@ test("default strength program uses one kettlebell and isolated modes never requ
   assert.equal(workoutMode(undefined, 0), "Kettlebell")
   assert.equal(strength, programs.Kettlebell)
   for (const program of strengthModes) {
-    assert.equal(programs[program].length, 18)
+    assert.equal(programs[program].length, 30)
     for (const [index, level] of programs[program].entries()) {
       const names = level.sessions.map((s) => s.name)
       assert.deepEqual(names, ["Push", "Pull", "Legs & core"])
@@ -557,4 +564,280 @@ test("one-bell drills, combinations and session budgets follow the progression",
   }
   assert.equal(sessionTime(strength[0].sessions[0], 0).total, 36)
   assert.equal(sessionTime(strength[17].sessions[0], 17).total, 57)
+})
+
+import { levelStep } from "../app/planner"
+test("level arrows browse reviews, show locks and require the right gate", () => {
+  assert.equal(levelStep(initial, "Strength", 0, -1), "end")
+  assert.equal(levelStep(initial, "Strength", 0, 1), "locked")
+  assert.equal(levelStep(initial, "Books", 0, 1), "browse")
+  assert.equal(levelStep(initial, "Books", 2, 1), "locked")
+  for (const path of ["Strength", "Yoga"] as const) {
+    let data = { ...initial, level: { ...initial.level, [path]: 2 } }
+    assert.equal(levelStep(data, path, 2, -1), "browse")
+    assert.equal(levelStep(data, path, 1, 1), "browse")
+    for (const i of [0, 2, 4])
+      data = saveEntry(data, key, i + Number(path === "Yoga"), {
+        ...log,
+        level: 2,
+      })
+    assert.equal(
+      levelStep(data, path, 2, 1),
+      path === "Strength" ? "test" : "advance"
+    )
+    if (path === "Strength") {
+      data = recordTest(data, {
+        level: 2,
+        date: key,
+        exercise: "Push-ups",
+        reps: 8,
+      })
+      assert.equal(levelStep(data, path, 2, 1), "advance")
+    }
+    assert.equal(data.level[path], 2)
+  }
+})
+
+import { normalizeProgress } from "../app/planner"
+import {
+  approach,
+  loadLabel,
+  setTarget,
+  previousSets,
+  resumeStrength,
+  updateSets,
+  type LoggedSet,
+} from "../app/sets"
+import { difficulty } from "../app/plans"
+
+const envelope = {
+  account: "4392a084-f5b3-4753-9821-79a7f874e126",
+  revision: 5,
+}
+
+test("finished v4 shelves continue at book 19 in guest and account progress", () => {
+  const finished = {
+    ...initial,
+    read: Array.from({ length: 18 }, (_, i) => 17 - i),
+    finished: true,
+    level: { Strength: 17, Yoga: 8, Books: 17 },
+  }
+  const restored = normalizeProgress(finished)
+  assert.deepEqual(
+    restored,
+    readProgress({ getItem: () => JSON.stringify(finished) })
+  )
+  assert.equal(currentBook(restored), 18)
+  assert.equal(restored.finished, false)
+  assert.equal(restored.level.Strength, 17)
+  assert.equal(unlocked(restored, "Books", 21), false)
+  assert.deepEqual(
+    updateSchema.parse({ ...envelope, progress: restored }).progress,
+    restored
+  )
+  assert.equal(new Set(books.map((b) => b.name)).size, 30)
+})
+
+test("all mastery stars connect back to earlier levels with distinct tap centers", () => {
+  for (const path of paths) {
+    const { points, links } = maps[path]
+    for (const [i, [x, y]] of points.entries()) {
+      assert.ok(difficulty(i))
+      for (const [u, v] of points.slice(0, i))
+        assert.ok(Math.hypot(u - x, v - y) >= 24)
+      if (i >= 18)
+        assert.ok(
+          links.some((link) =>
+            link.some((n, k) => n === i && (link[k - 1] < i || link[k + 1] < i))
+          ),
+          path + " star " + (i + 1)
+        )
+    }
+  }
+  for (const mode of strengthModes)
+    assert.equal(
+      new Set(programs[mode].slice(18).map((s) => JSON.stringify(s.sessions)))
+        .size,
+      12
+    )
+  assert.ok(
+    yoga[29].sessions[1].moves.some(([name]) =>
+      name.includes("Warrior III to tree")
+    )
+  )
+})
+
+test("all strength doses fit the log, including timed circuits, steps and ladders", () => {
+  for (const mode of strengthModes)
+    for (const level of programs[mode])
+      for (const plan of level.sessions)
+        for (const i of plan.moves.keys()) {
+          const target = setTarget(plan, i, [])
+          assert.ok(target.total > 0 && target.total <= 32)
+          assert.ok(target.reps > 0 && Number.isInteger(target.reps))
+        }
+  assert.equal(loadLabel("press"), "kg each")
+  assert.equal(loadLabel("vest"), "Vest kg")
+  assert.equal(loadLabel("push"), null)
+  assert.equal(setTarget(programs.Monk[4].sessions[2], 2, []).unit, "sec")
+  assert.equal(
+    setTarget(programs.Kettlebell[0].sessions[0], 3, []).unit,
+    "steps"
+  )
+})
+
+test("right-first ladder resumes by side and rung, completes, then undoes without changing rank", () => {
+  const plan = strength[6].sessions[0]
+  let entry = workoutEntry(undefined, 6, "Kettlebell")
+  const records: LoggedSet[] = []
+  for (let n = 0; n < 12; n++) {
+    const target = setTarget(plan, 0, records)
+    assert.equal(target.reps, 1 + (Math.floor(n / 2) % 3))
+    assert.equal(
+      target.position,
+      "Ladder " + (1 + Math.floor(n / 6)) + " · Rung " + target.reps
+    )
+    if (n > 0) assert.equal(target.side, n % 2 ? "Left" : "Right")
+    records.push({ reps: target.reps, kg: 12, side: n % 2 ? "Left" : "Right" })
+    entry = updateSets(entry, "Kettlebell", plan, 0, records.slice(), n + 1)
+    assert.equal(entry.checked.includes(0), n === 11)
+    assert.ok(
+      Math.abs(approach(plan, entry, "Kettlebell") - (n + 1) / 60) < 1e-8
+    )
+  }
+  assert.equal(
+    updateSets(entry, "Kettlebell", plan, 0, [...records, records[0]], 20),
+    entry
+  )
+  entry = updateSets(entry, "Kettlebell", plan, 0, records.slice(0, -1), 22)
+  assert.deepEqual(entry.checked, [])
+  assert.equal(entry.level, 6)
+})
+
+test("resume, timer and previous sets survive a program change and a storage round trip", () => {
+  const plan = strength[0].sessions[1]
+  const records = [{ reps: 5, kg: 12.5 }]
+  const partial = updateSets(
+    workoutEntry(undefined, 0, "Kettlebell"),
+    "Kettlebell",
+    plan,
+    0,
+    records,
+    7
+  )
+  const training = partial.training!.Kettlebell!
+  const entry = {
+    ...partial,
+    training: { Kettlebell: { ...training, restUntil: 1900000000000 } },
+  }
+  const data = saveEntry(initial, key, 2, entry)
+  const restored = readProgress({
+    getItem: () =>
+      JSON.stringify(
+        updateSchema.parse({ ...envelope, progress: data }).progress
+      ),
+  })
+  assert.deepEqual(restored, data)
+  assert.equal(firstSlot(restored, getWeek(restored, key), "Strength"), 2)
+  assert.equal(resumeStrength(restored)?.name, "Pull")
+  assert.equal(
+    resumeStrength({ ...restored, strengthMode: "Dumbbell" }),
+    undefined
+  )
+  const switched = workoutEntry(entry, 0, "Dumbbell")
+  assert.deepEqual(
+    workoutEntry(switched, 0, "Kettlebell").training,
+    entry.training
+  )
+  assert.equal(
+    previousSets(restored, "2027-01-04", 2, "Kettlebell", "kdead"),
+    undefined
+  )
+  const done = saveEntry(restored, key, 2, { ...entry, done: true })
+  assert.equal(resumeStrength(done), undefined)
+  assert.deepEqual(
+    previousSets(done, "2027-01-04", 2, "Kettlebell", "kdead"),
+    records
+  )
+  assert.equal(previousSets(done, key, 0, "Kettlebell", "kdead"), undefined)
+  for (const invalid of [
+    { kg: -5, reps: 2 },
+    { reps: 1.5 },
+    { reps: 5, side: "Both" },
+  ]) {
+    const progress = saveEntry(initial, key, 2, {
+      ...entry,
+      training: {
+        Kettlebell: { ...training, sets: { kdead: [invalid as LoggedSet] } },
+      },
+    })
+    assert.equal(
+      updateSchema.safeParse({ ...envelope, progress }).success,
+      false
+    )
+  }
+})
+
+test("swipes need clear sideways travel", () => {
+  assert.equal(swipeStep(-60, 10), 1)
+  assert.equal(swipeStep(60, -10), -1)
+  assert.equal(swipeStep(-40, 0), 0)
+  assert.equal(swipeStep(-60, 50), 0)
+  assert.equal(swipeStep(-32, 4, 120), 1)
+  assert.equal(swipeStep(-32, 4, 600), 0)
+})
+
+test("the auth bridge covers plain http on private hosts only", () => {
+  for (const host of [
+    "localhost:3000",
+    "127.0.0.1",
+    "192.168.0.5:3000",
+    "10.1.2.3",
+    "172.20.0.2",
+    "mac.local:3000",
+  ])
+    assert.ok(privateHost(host), host)
+  for (const host of [
+    "highroad.app",
+    "172.32.0.1",
+    "8.8.8.8",
+    "192.168.0.5.evil.com",
+    "localhost.evil.com",
+  ])
+    assert.ok(!privateHost(host), host)
+  const request = (host: string, protocol = "http") =>
+    new Request("http://localhost/api", {
+      headers: { host, "x-forwarded-proto": protocol },
+    })
+  assert.equal(localHost(request("192.168.0.5:3000")), "192.168.0.5:3000")
+  assert.equal(localHost(request("192.168.0.5:3000", "https")), null)
+  assert.equal(localHost(request("highroad.app")), null)
+})
+
+test("the auth bridge copies cookies and vouches only for its own origin", () => {
+  const host = "192.168.0.5:3000"
+  const response = new Response(null)
+  response.headers.append(
+    "set-cookie",
+    "__Secure-neon-auth.session_token=a=b; Path=/; HttpOnly; Secure; SameSite=Lax"
+  )
+  assert.deepEqual(bridgeCookies(response).headers.getSetCookie(), [
+    "__Secure-neon-auth.session_token=a=b; Path=/; HttpOnly; Secure; SameSite=Lax",
+    "http-neon-auth.session_token=a=b; Path=/; HttpOnly; SameSite=Lax",
+  ])
+  const own = localRequestHeaders(
+    new Headers({
+      cookie:
+        "http-neon-auth.session_token=new=1; __Secure-neon-auth.session_token=old; x=1",
+      origin: "http://" + host,
+    }),
+    host
+  )
+  assert.equal(own.get("cookie"), "__Secure-neon-auth.session_token=new=1; x=1")
+  assert.equal(own.get("origin"), "http://localhost:3000")
+  const foreign = localRequestHeaders(
+    new Headers({ origin: "http://evil.example" }),
+    host
+  )
+  assert.equal(foreign.get("origin"), "http://evil.example")
 })

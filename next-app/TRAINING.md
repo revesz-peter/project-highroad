@@ -6,7 +6,7 @@ The [current Strength guide](STRENGTH.md) covers the default one-kettlebell trac
 
 ## Review of the previous plans
 
-The starting point is an adult training at home with free weights, a vest and a pull-up bar. The plan treats natural movement as squatting, hinging, pushing, pulling, carrying, balancing and stepping in more than one direction. The exercise order and doses below are coaching choices for this app. Research has not tested the complete 18-level sequence.
+The starting point is an adult training at home with free weights, a vest and a pull-up bar. The plan treats natural movement as squatting, hinging, pushing, pulling, carrying, balancing and stepping in more than one direction. The exercise order and doses below are coaching choices for this app. Research has not tested the complete 30-level sequence.
 
 | Goal | What the previous plan covered | What changed and how to assess it |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ The starting point is an adult training at home with free weights, a vest and a 
 | Bodyweight strength | Push-ups, assisted pull-ups, holds and optional vest work. | Keep these. Increase the challenge by changing assistance or resistance once reps stay controlled. Test whether the last push-up has the same body line as the first. |
 | Kettlebell work | Goblet squat, row and deadlift, all mostly stationary. | Add a short optional one-sided carry on Pull and Legs & core. Walk without leaning. Stop if the bell drifts or grip fades. |
 | Mobility | Yoga included low lunge rocks, but strength work had little preparation for ankle or hip motion. | Start with easy squats, hinges and shoulder circles. Add supported ankle rocks on Pull. Check for a comfortable squat with heels down at a repeatable depth. |
-| Agility | The plan had balance work and almost no changes of direction. | Practice lateral stepping and stopping on Push and Legs & core after warming up. Levels 1–3 use walking steps, 4–6 a gentle shuffle, 7–12 four unpredictable cues per round and 13–18 six. Clean, quiet stops come first. |
+| Agility | The plan had balance work and almost no changes of direction. | Practice lateral stepping and stopping on Push and Legs & core after warming up. Levels 1–3 use walking steps, 4–6 a gentle shuffle, 7–12 four unpredictable cues per round and 13–30 six. Clean, quiet stops come first. |
 | Flexibility | Hatha holds and Yin butterfly offered hip work. Calf work was incidental. | Add a brief calf stretch after lifting. For comparison, use the same wall and foot position on both sides. Avoid maximal stretching. |
 | Yoga and recovery | The three styles covered different needs. Long late-level flows could tax wrists and legs after lifting. | Offer half rounds after a taxing day, reduce some repeated plank transitions and single-leg reaches, and keep the supported day gentle. For a short session use three movements and a quiet finish. |
 
@@ -50,7 +50,7 @@ A level can take several weeks. Keep the two physical paths independent. If the 
 
 The [2026 American College of Sports Medicine position stand](https://pubmed.ncbi.nlm.nih.gov/41843416/) synthesized 137 reviews. It supports progressive resistance training, with strength benefits from challenging loads, two to three sets, training at least twice weekly and prioritizing important lifts early. It found no consistent advantage to complicated exercises or taking every set to failure. A [network meta-analysis of 178 strength studies](https://pubmed.ncbi.nlm.nih.gov/37414459/) ranked higher-load, multiple-set training three times a week highly, although many programs had similar benefits.
 
-Highroad builds repetitions before adding a third set, stricter pull-ups and optional vest work. Levels 13–18 introduce slower lowering, brief pauses and finally a fourth set on main movements. The eighteen levels, exercise substitutions and rep targets are programming decisions. The studies do not establish that a specific sequence of stars is optimal.
+Highroad builds repetitions before adding a third set, stricter pull-ups and optional vest work. Levels 13–18 introduce slower lowering, brief pauses and finally a fourth set on main movements. The thirty levels, exercise substitutions and rep targets are programming decisions. The studies do not establish that a specific sequence of stars is optimal.
 
 | Movement | Progression in the app | Easier option |
 | --- | --- | --- |
@@ -79,7 +79,20 @@ The three sessions serve different purposes. [Cleveland Clinic’s overview of y
 - **Slow Vinyasa.** Begin with half sun salutations and a chair-to-standing sequence. Later sessions link lunges, supported balances and planks. One round means one repetition of the named movement. Pause for extra breaths as needed. Keep this day easy enough to recover for Friday.
 - **Yin & rest.** [Butterfly](https://yinyoga.com/yinsights/butterfly/) makes a diamond shape with the legs while seated. This differs from kneeling Diamond. Later sessions include [Sphinx](https://yinyoga.com/yinsights/sphinx-seal/) and [Happy Baby](https://yinyoga.com/yinsights/happy-baby/). Use pillows and blankets. Increase supported rest time gradually. Avoid pushing farther into a stretch. A shorter comfortable hold is always an option.
 
-A [systematic review of 18 randomized trials](https://pubmed.ncbi.nlm.nih.gov/39607489/) found low-certainty evidence of a balance benefit in healthy adults. Styles, assessments and durations varied considerably. The eighteen levels are an original way to organize practice. There is no established ideal order of yoga styles or requirement to advance every week.
+A [systematic review of 18 randomized trials](https://pubmed.ncbi.nlm.nih.gov/39607489/) found low-certainty evidence of a balance benefit in healthy adults. Styles, assessments and durations varied considerably. The thirty levels are an original way to organize practice. There is no established ideal order of yoga styles or requirement to advance every week.
+
+### Mastery practice from levels 19 to 30
+
+The [Warrior III sequencing guide](https://www.yogajournal.com/practice/ways-to-sequence-warrior-3/) illustrates how a forward balance can resolve into tree. The following progression uses a wall, short rounds and the option to set both feet down. The exact sequences are original. Research on balance does not establish a required pose, hold time or order.
+
+| Levels | Hatha preparation | Slow Vinyasa emphasis |
+| --- | --- | --- |
+| 19–21 | Chair, tree, bird dog and supported Warrior III | Rise from a forward balance to tree. Touch down before changing direction. |
+| 22–24 | Side angle, plank and side plank with the knee down | Rotate from kneeling plank into side support, then return to both knees. Skip wrist loading when uncomfortable. |
+| 25–27 | Short lunges and supported standing balances | Shift from chair into Warrior III. Keep the rear toes down while learning. |
+| 28–30 | Combine standing, kneeling and side support with steady breathing | Link a short lunge, Warrior III and tree. Reset between shapes when needed. |
+
+Keep the third practice gentle. Yin butterfly and supported rest stay in place as the other sessions get more complex. Follow [NCCIH yoga safety guidance](https://www.nccih.nih.gov/health/yoga-effectiveness-and-safety/) and learn unfamiliar transitions with a qualified teacher.
 
 ### When to progress
 

@@ -30,6 +30,24 @@ export const eightPhotos = pair(
   "Circle the outside of the leg and return to the center"
 )
 export const liftPhotos: Record<Lift, PhotoGuide> = {
+  fullClean: [
+    ...clean,
+    ["gobletKB", "Legs only · Keep the bell at one shoulder and stand fully"],
+    ["kstrict1", "Press without dipping your knees"],
+  ],
+  rackPair: [
+    ...clean,
+    ["lunge1", "Legs only · Step back on the loaded side, then stand"],
+    ["gobletKB", "Legs only · Keep the bell at one shoulder"],
+  ],
+  dbDrive: [
+    ["squat1", "Legs only · Hold weights at shoulders"],
+    ["press1", "Arm position only · Press standing"],
+  ],
+  pushTap: [
+    ...push,
+    ["push0", "Start of taps · Keep your hips level as you lift one hand"],
+  ],
   suitcaseStep: [
     [
       "clean0",
@@ -134,6 +152,20 @@ const balance: Frame = [
 ]
 const plank: Frame = ["plankAlt", "Shoulders over wrists"]
 export const posePhotos: Record<PoseId, PhotoGuide> = {
+  returnTree: [balance, tree],
+  turn: [
+    ["plankAlt", "Start with both knees down"],
+    ["plankYoga", "Upper body only · Keep your bottom knee down"],
+  ],
+  sweep: [chair, balance, chair],
+  arc: [
+    [
+      "low",
+      "Foot placement only · Keep your back knee lifted and hands on a wall",
+    ],
+    balance,
+    tree,
+  ],
   mountain: [tall],
   chair: [chair],
   tree: [tree],

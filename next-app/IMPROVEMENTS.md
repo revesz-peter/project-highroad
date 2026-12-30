@@ -1,14 +1,34 @@
-# Highroad improvement options
+# Highroad development order
 
-The goal is to keep the sky clear and show training controls only when useful. These are proposals for later work.
+Keep the constellation view focused on choosing a skill. Put details where they help someone finish a session. Each step should leave the existing calendar, MAX records and level history usable.
 
-| Priority | Option | Value and trade-off | Effort |
-| --- | --- | --- | --- |
-| 1 | Remember working weight and completed reps | Show the previous comparable set inside an expanded exercise. This makes 8 reps at 16 kg distinct from 8 at 20 kg. Optional fields keep quick completion available. Use a stable exercise ID and distinguish one bell from two dumbbells. | Medium |
-| 2 | Tap through a ladder | Highlight the next rung and hand. One tap can start the existing rest timer. Include undo and resume after locking the phone. Keep a single exercise check for users who prefer it. | Small to medium |
-| 3 | Save an easier variation | Remember deadlift for swing or floor press for overhead work. Display the actual exercise on completed dates. Offer a way to try the original again. This needs versioned movement records. | Medium |
-| 4 | Correct MAX entries and repeat a preferred test | Let users correct a mistyped result without changing their rank. Offer the last comparable test first. Preserve one result per milestone and separate practice scores. | Small |
-| 5 | Improve technique references | Replace partial grip and stance photos with licensed sequences for marching, reverse lunges, cleans and presses. Review timing with a qualified coach. Budget for rights and bandwidth. | Medium to large |
-| 6 | Support unreliable gym connections | Cache the current routine and photos, keep pending changes per account, and show a small sync indicator. Require conflict resolution when the same session changes on two devices. Clear private cached data on sign-out. | Large |
+## Now available
 
-Start with working weights and the ladder counter. A practical acceptance test is to close the phone halfway through a ladder and return to the correct hand, rung and weight without having to reconstruct the set.
+- The sword, lotus and book each have 30 stars. The level list previews locked sessions and reading prompts. Exercise checks and logged sets illuminate the approach to each branch.
+- Strength supports optional weight and rep records by movement, program, side and ladder rung. A previous matching workout is available inside the exercise.
+- The Strength home shortcut resumes an unfinished branch. Side selection and the rest deadline persist on reload. Test on a physical phone and with a disposable signed-in account before release.
+
+## Next release · Training history
+
+1. **Use recorded results to guide the next session.** Offer a same-load repeat when reps fell short or a side was missed. Let the user opt into a lighter week. Ask about form and recovery before suggesting any increase. Never infer readiness from attendance.
+2. **Improve readability during a set.** Offer an optional single-exercise view with larger type, a visible timer and the current side. Keep the full list one tap away.
+3. **Remember easier alternatives.** Allow a lifter to replace a swing with a deadlift or an overhead press with a floor press. Store the performed movement and its dose, and show both on review. Let users switch back on the next visit. Recalculate the session estimate from the chosen exercises.
+4. **Make MAX records correctable.** Allow editing a mistyped result without changing rank. Compare only the same exercise, weight and effort type. Suggest the previously chosen test and show the last comparable result. A corrected score should update the comparison without creating a duplicate milestone.
+
+## Second release · Improve daily use
+
+5. **Make phone sessions reliable offline.** Cache the active session, cues and media. Keep unsynced changes separate by account, retry safely and show conflicts before replacing newer progress. Test airplane mode, reload, reconnect and sign-out.
+6. **Finish the local movement library.** Prioritize the clean catch, reverse lunge, suitcase march and swing reset. Replace partial photo examples with matching licensed sequences. Keep movement paths for handoffs. Have a qualified coach check cues and substitutions. Complete the image rights review before public distribution.
+7. **Offer shorter and longer workouts.** Build 30, 45 and 60 minute versions using the saved movements and actual session durations. Preserve warm-up, recovery and the main lift. Remove optional work first. Keep speed and max effort separate from the clock.
+
+## Third release · Expand the other paths
+
+8. **Improve Yoga and Books.** Add optional breathing cues and saved pose variations to Yoga. Resume Books from a saved page or chapter and remember reading sessions across weeks. Use the same simple level controls.
+9. **Personalize the starting plan.** Ask only about available equipment, experience, session length and reading interests. Let users skip setup or revise choices later. Keep previous achievements intact when a preference changes.
+
+## Checks for every release
+
+- A lifter can complete a session with one hand, review it after reload and return to the correct level.
+- A locked arrow identifies what remains. An unlocked arrow never grants credit by itself.
+- Strength and Yoga can be followed entirely in the app. Test keyboard navigation, reduced motion and narrow screens.
+- Run the planner tests, TypeScript, lint and a production build. Exercise account sync when changing saved data.

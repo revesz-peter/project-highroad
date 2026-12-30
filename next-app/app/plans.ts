@@ -20,6 +20,22 @@ export const pattern: Path[] = [
 ]
 
 export const lifts = {
+  fullClean: [
+    "Kettlebell clean + squat + press",
+    "Learn each lift first. Use a light bell you can press strictly. Clean to one shoulder and pause. Squat with both heels planted and stand fully. Press without leaning, lower to the shoulder and guide the bell back to the floor. That is one rep. Finish one side before switching. Use goblet squats if the catch or overhead position feels unstable.",
+  ],
+  rackPair: [
+    "Kettlebell clean + lunge + squat",
+    "Clean a light bell to one shoulder. Step back on that side into a reverse lunge. Return to standing, set both feet for a squat and squat once. Stand and park the bell. One sequence is one rep. Practice each part separately first. Use goblet squats if unsteady.",
+  ],
+  dbDrive: [
+    "Dumbbell squat to press",
+    "Bring two light weights to your shoulders. Keep heels down as you squat. Stand smoothly and press overhead without arching. Lower to your shoulders before the next squat. Choose ordinary squats if the press feels unstable.",
+  ],
+  pushTap: [
+    "Push-up + shoulder taps",
+    "Set your feet a little wider than usual. Do one push-up. At the top, shift onto one hand and touch the opposite shoulder with the free hand. Replace it and switch sides. Both taps and the push-up make one rep. Use a sturdy raised surface or skip the taps if your hips turn.",
+  ],
   suitcaseStep: [
     "Kettlebell deadlift + march",
     "Place a light bell beside one foot. Hinge back and stand tall with the handle in one hand. Take two quiet steps in place, keeping your shoulders level. Plant both feet, hinge and set it down. That is one rep. Finish one side before changing hands. If balance is difficult, do a two-hand deadlift.",
@@ -219,7 +235,7 @@ const stages = [
   ["Paused reps", 3, 8, 5, 45, 9],
   ["Stronger holds", 3, 10, 6, 55, 11],
   ["Fourth set", 4, 7, 5, 50, 10],
-  ["Mastery", 4, 8, 6, 60, 12],
+  ["Full range strength", 4, 8, 6, 60, 12],
 ] as const
 const mixedStrength: Level[] = stages.map(
   ([name, sets, reps, pulls, seconds, twists], i) => {
@@ -306,7 +322,7 @@ const progression = [
   ["Heavy practice", 4, 5, 8, 35, 7, []],
   ["Power reserve", 3, 6, 8, 35, 6, [2, 3, 4]],
   ["Long sets", 4, 6, 9, 40, 7, []],
-  ["Mastery", 3, 8, 10, 45, 8, [1, 2, 3, 4]],
+  ["Long ladder", 3, 8, 10, 45, 8, [1, 2, 3, 4]],
 ] as const
 
 function buildStrength(mode: Exclude<StrengthMode, "Mixed">): Level[] {
@@ -445,7 +461,7 @@ function buildStrength(mode: Exclude<StrengthMode, "Mixed">): Level[] {
               11: "Clean rhythm",
               15: "Clean to press",
               16: "Power sets",
-              17: "Full-body mastery",
+              17: "Full-body strength",
             } as Record<number, string>
           )[i]
         : undefined
@@ -454,6 +470,10 @@ function buildStrength(mode: Exclude<StrengthMode, "Mixed">): Level[] {
   )
 }
 export const alternatives: Partial<Record<Lift, Work>> = {
+  fullClean: ["goblet", "2 × 6"],
+  rackPair: ["goblet", "2 × 6"],
+  dbDrive: ["squat", "2 × 6"],
+  pushTap: ["push", "2 × 6"],
   suitcaseStep: ["kdead", "2 × 6"],
   deadSwing: ["kdead", "3 × 6"],
   cleanSquat: ["goblet", "2 × 6"],
@@ -471,18 +491,15 @@ export const originalBell = buildStrength("Kettlebell")
 export const handlingDrills = {
   pass: {
     name: "Slingshot",
-    cue: "Around-the-body pass · Stand tall with soft knees. Circle a light bell close to your hips, passing it hand to hand in front and behind. Keep the handle facing the same way. Secure the new grip before letting go. One lap is one rep. Stop the bell in front before reversing.",
-    url: "https://ie.physitrack.com/home-exercise-video/kettlebell-around-the-body-pass",
+    cue: "Circle your waist with a light bell. Pass it behind your back, then again in front. Keep the handle steady. Secure each new grip before letting go. One lap is one rep.",
   },
   halo: {
     name: "Halo",
-    cue: "Use a very light bell. Hold both sides of the handle at chest height. Guide the bell slowly past one ear, behind the head and past the other ear. Keep your head still and ribs down. Return to your chest before reversing. Use unloaded shoulder circles if space or mobility is limited.",
-    url: "https://kettlebellsworkouts.com/kettlebell-halo/",
+    cue: "Hold a light bell by both sides of the handle at your chest. Circle one ear, the back of your head and the other ear. Keep your head still. Return to your chest before reversing.",
   },
   eight: {
     name: "Figure eight",
-    cue: "Widen your stance and hinge with soft knees. Pass the bell between your legs to the hand behind one thigh. Bring it around the outside to the front and repeat on the other leg. Both loops make one eight. Keep the bell low and clear of your knees. Stand and reset between sets.",
-    url: "https://www.acefitness.org/resources/everyone/exercise-library/382/figure-eight/",
+    cue: "Hinge with feet wide and knees soft. Pass the bell behind one thigh and around the outside to the front. Repeat around the other leg. Both loops count as one eight.",
   },
 } as const
 export type Handling = {
@@ -585,7 +602,215 @@ export const programs: Record<StrengthMode, Level[]> = {
   Monk: buildStrength("Monk"),
 }
 
+// Four three-level waves. Reset the workload to learn the combination,
+// build one lift, then link it under control before the next checkpoint.
+const waves = [
+  ["Quiet catches", "Double effort", "Rack sequence"],
+  ["Split stance", "Weight transfer", "Single-side strength"],
+  ["Power practice", "Ascending effort", "Strength in motion"],
+  ["Rehearsal", "Linked lifts", "Mastery"],
+] as const
+
+function advancedStrength(mode: StrengthMode) {
+  return waves.flatMap((titles, block) =>
+    titles.map((title, step) => {
+      const sets = 3 + step
+      const reps = 6 + step
+      const side = " / side"
+      const main = sets + " × " + (block === 2 ? 4 : 5)
+      const light = "2 × " + reps
+      const each = light + side
+      const timed = "2 × " + (25 + step * 5) + " sec"
+      const paired =
+        sets + " × " + (block === 3 ? 1 + Number(step > 0) : 2) + side
+      const ladder =
+        block === 2 && step > 0
+          ? step === 1
+            ? [1, 2, 3]
+            : [1, 2, 3, 4]
+          : undefined
+      const first = ladder ? "2 × (" + ladder.join("–") + ")" : main
+      const cue = [
+        "Use a lighter load or easier variation. Rehearse each part separately before linking them.",
+        "Keep the same resistance. Reset between sets and match your first rep on the last.",
+        "Leave two clean reps in reserve. Take the checkpoint on a separate, rested day.",
+      ][step]
+      const press = ladder ? "Rest between rungs. " + cue : cue
+      const power =
+        "Rest 90–120 seconds. End the set as soon as speed or control drops."
+      const legs = [
+        "Stand fully between movements. Keep the same depth on both sides.",
+        "Start with the less steady side. Match its reps on the other side.",
+        "Push the ground away to stand. Reset your feet before each rep.",
+        "Make each transition deliberate. Separate the movements if your balance changes.",
+      ][block]
+      const row: Work = ["krow", each]
+      const dbRow: Work = ["row", each]
+      const march: Work = ["march", "2 × " + reps * 2 + " steps / hand"]
+      const swing: Work =
+        step === 0 || block === 1
+          ? ["deadSwing", sets + 1 + " × 3"]
+          : ["swing", sets + 1 + " × 5"]
+      const pushLift: Lift =
+        block === 3
+          ? "fullClean"
+          : block === 1
+            ? "squatPress"
+            : block === 0
+              ? "cleanPress"
+              : "kpress"
+      const legLift: Lift =
+        block === 3
+          ? "rackPair"
+          : block === 1 || (block === 2 && step === 2)
+            ? "cleanLunge"
+            : "cleanSquat"
+      const squat: Work = ["goblet", light]
+      const core: Work = step === 1 ? ["twist", "2 × 12"] : ["plank", timed]
+      let stage: Level
+      if (mode === "Kettlebell") {
+        stage = week(
+          title,
+          session(
+            "Push",
+            press,
+            [pushLift, block === 2 ? first + side : paired],
+            row,
+            ["stepBack", "2 × 4 / side"],
+            march
+          ),
+          session(
+            "Pull",
+            power,
+            swing,
+            ["krow", "3 × " + reps + side],
+            ["kfloor", each],
+            squat
+          ),
+          session(
+            "Legs & core",
+            legs,
+            [legLift, paired],
+            ["kdead", light],
+            row,
+            march
+          )
+        )
+        stage.sessions.forEach((s, i) => {
+          s.handling = handling(18 + block * 3 + step, i)
+        })
+      } else if (mode === "Dumbbell") {
+        stage = week(
+          title,
+          session(
+            "Push",
+            press,
+            [block === 0 ? "floor" : block === 3 ? "dbDrive" : "press", first],
+            ["split", each],
+            dbRow,
+            ["raise", light]
+          ),
+          session(
+            "Pull",
+            cue,
+            ["row", main + side],
+            ["hinge", light],
+            [block % 2 ? "curl" : "hammer", light],
+            ["floor", light]
+          ),
+          session(
+            "Legs & core",
+            legs,
+            [block % 2 ? "split" : "squat", main + (block % 2 ? side : "")],
+            ["hinge", light],
+            ["dcase", timed + side],
+            dbRow
+          )
+        )
+      } else if (mode === "Mixed") {
+        stage = week(
+          title,
+          session(
+            "Push",
+            press,
+            [block === 1 ? "floor" : "vest", first],
+            dbRow,
+            ["split", each],
+            core
+          ),
+          session(
+            "Pull",
+            cue,
+            ["pull", sets + " × " + (3 + step)],
+            ["hinge", light],
+            row,
+            ["push", light]
+          ),
+          session(
+            "Legs & core",
+            legs,
+            [legLift, paired],
+            squat,
+            ["row", each],
+            core
+          )
+        )
+      } else {
+        stage = week(
+          title,
+          session(
+            "Push",
+            press,
+            [block % 2 ? "pushTap" : "push", first],
+            squat,
+            row,
+            core
+          ),
+          session(
+            "Pull",
+            power,
+            swing,
+            ["krow", "3 × " + reps + side],
+            ["push", light],
+            ["bridge", "2 × 10"]
+          ),
+          session(
+            "Legs & core",
+            legs,
+            [legLift, paired],
+            ["air", "3 × " + reps],
+            ["horse", timed],
+            core
+          )
+        )
+      }
+      if (ladder) stage.sessions[0].ladder = ladder
+      return stage
+    })
+  )
+}
+for (const mode of strengthModes) programs[mode].push(...advancedStrength(mode))
+
+// Beyond the old end there is only one possible version.
+originalBell.push(...strength.slice(originalBell.length))
+
 export const poses = {
+  returnTree: [
+    "Warrior III to tree",
+    "Face a wall with both hands supported. Tip forward and reach one leg back. Soften the standing knee, rise slowly and draw the free knee forward. Touch the toes beside your ankle for tree. Return to standing to finish a round.",
+  ],
+  turn: [
+    "Plank to supported side plank",
+    "Start in plank with both knees down. Keep one knee under the hip and the same hand under the shoulder. Extend the other leg back, then turn your chest to the side with your top hand on your hip. Slowly return to both knees. Skip this if your wrist hurts.",
+  ],
+  sweep: [
+    "Chair to Warrior III",
+    "Face a wall in shallow chair with both hands supported. Shift onto one foot. Slide the other toes back as you tip forward, hips level. Lift the foot only if steady. Step back into chair, then stand. That is one round.",
+  ],
+  arc: [
+    "Lunge to Warrior III to tree",
+    "Face a wall in a short high lunge with both hands supported. Shift forward, float the rear leg low behind you, then rise slowly to bring those toes to your ankle. Step back into the same lunge. Pause for a breath at each position. Put both feet down between shapes as needed.",
+  ],
   mountain: [
     "Mountain",
     "Stand tall, spread your toes and soften the knees. Let the shoulders drop. Feel your weight evenly across both feet.",
@@ -1146,6 +1371,104 @@ export const yoga: Level[] = [
     rest(17)
   ),
 ]
+// Alternate the main challenge. Each new transition starts with short
+// supported rounds. The third practice stays restorative throughout.
+const yogaWaves: [string, PoseId[], PoseId[]][] = [
+  [
+    "A quiet landing",
+    ["chair", "tree", "balance", "bridge"],
+    ["wave", "rise", "reach", "rock"],
+  ],
+  [
+    "Changing height",
+    ["tree", "low", "bird", "balance", "bridge"],
+    ["step", "reach", "returnTree", "rock"],
+  ],
+  [
+    "Balance in both directions",
+    ["chair", "warrior", "balance", "tree", "bridge"],
+    ["wave", "rise", "returnTree", "reach", "rock"],
+  ],
+  [
+    "Side support",
+    ["warrior", "angle", "bird", "side", "bridge"],
+    ["flow", "rock", "shift", "turn"],
+  ],
+  [
+    "Open and close",
+    ["chair", "angle", "bird", "plank", "side", "bridge"],
+    ["step", "flow", "turn", "rock"],
+  ],
+  [
+    "Side to side",
+    ["tree", "warrior", "angle", "dog", "side", "bridge"],
+    ["rise", "flow", "shift", "turn", "rock"],
+  ],
+  [
+    "Slow step back",
+    ["chair", "low", "warrior", "balance", "bridge"],
+    ["wave", "step", "reach", "sweep"],
+  ],
+  [
+    "Single-leg control",
+    ["tree", "chair", "warrior", "angle", "balance", "bridge"],
+    ["rise", "reach", "sweep", "rock"],
+  ],
+  [
+    "Three linked shapes",
+    ["chair", "tree", "balance", "side", "bridge"],
+    ["step", "sweep", "returnTree", "turn", "rock"],
+  ],
+  [
+    "Soft resets",
+    ["tree", "angle", "balance", "bird", "side", "bridge"],
+    ["flow", "returnTree", "turn", "rock"],
+  ],
+  [
+    "Continuous balance",
+    ["chair", "tree", "warrior", "angle", "balance", "side", "bridge"],
+    ["rise", "sweep", "arc", "shift", "rock"],
+  ],
+  [
+    "Moving stillness",
+    ["chair", "warrior", "angle", "balance", "tree", "bird", "side", "bridge"],
+    ["wave", "flow", "arc", "turn", "rock"],
+  ],
+]
+for (const [index, [name, steady, linked]] of yogaWaves.entries()) {
+  const phase = index % 3
+  const dose = (id: PoseId, flowing: boolean): Pose => {
+    const bilateral = [
+      "chair",
+      "dog",
+      "plank",
+      "bridge",
+      "wave",
+      "shift",
+    ].includes(id)
+    const reps = flowing
+      ? (id === "arc" || id === "turn" ? phase + 1 : phase + 2) + " rounds"
+      : phase + 4 + " breaths"
+    return [id, reps + (bilateral ? "" : " / side")]
+  }
+  const a = hatha(warm, start, ...steady.map((id) => dose(id, false)), end)
+  const b = flow(
+    warm,
+    ["sun", phase + 3 + " rounds"],
+    ...linked.map((id) => dose(id, true)),
+    end
+  )
+  const focus = [
+    "Keep a hand on the wall and touch down between balances.",
+    "Lower the bottom knee before turning. Rest your wrists between sides.",
+    "Land each step softly. Shorten the stride if your hips turn.",
+    "Pause for a steady breath at each change of direction. Keep supports in reach.",
+  ][Math.floor(index / 3)]
+  a.guide += " " + focus
+  b.guide += " " + focus
+  yoga.push(week(name, a, b, rest(18 + index)))
+}
+
 const national =
   "https://www.nationalbook.org/books/on-earth-were-briefly-gorgeous-penguin-press-penguin-random-house/"
 const booker = "https://thebookerprizes.com/the-booker-library/prize-years/"
@@ -1279,9 +1602,101 @@ export const books: Book[] = [
     prompt:
       "Trace a name across generations. Which choices seem inherited and which break the pattern?",
   },
+  {
+    name: "The Dhammapada",
+    author: "Various authors",
+    category: "Spiritual classics",
+    prompt:
+      "Which verse changes meaning when you think about a habit you find hard to break?",
+  },
+  {
+    name: "Fathers and Sons",
+    author: "Ivan Turgenev",
+    category: "Russian literature",
+    prompt: "When does Bazarov act against one of his own convictions?",
+  },
+  {
+    name: "The Remains of the Day",
+    author: "Kazuo Ishiguro",
+    category: "Literary fiction",
+    prompt:
+      "Where does Stevens’s professional language conceal a private loss?",
+  },
+  {
+    name: "Confessions",
+    author: "Augustine of Hippo",
+    category: "Spiritual classics",
+    prompt:
+      "Compare the stolen pears with a later memory. What does Augustine expect his reader to understand about desire?",
+  },
+  {
+    name: "Anna Karenina",
+    author: "Leo Tolstoy",
+    category: "Russian literature",
+    prompt:
+      "Follow a scene of family life in each household. Who gets to decide what happiness means?",
+  },
+  {
+    name: "The God of Small Things",
+    author: "Arundhati Roy",
+    category: "Literary fiction",
+    prompt:
+      "Trace a repeated phrase across two different years. What does the second use reveal?",
+  },
+  {
+    name: "The Interior Castle",
+    author: "Teresa of Ávila",
+    category: "Spiritual classics",
+    prompt:
+      "Which room changes how you picture the relationship between solitude and service?",
+  },
+  {
+    name: "Dead Souls",
+    author: "Nikolai Gogol",
+    category: "Russian literature",
+    prompt:
+      "Where does the narrator invite you to laugh, and when does the joke turn on the reader?",
+  },
+  {
+    name: "The Vegetarian",
+    author: "Han Kang",
+    category: "Literary fiction",
+    prompt:
+      "Compare two accounts of Yeong-hye’s choices. Who gets to speak for her?",
+  },
+  {
+    name: "The Conference of the Birds",
+    author: "Farid ud-Din Attar",
+    category: "Spiritual classics",
+    prompt:
+      "Which bird’s excuse seems most reasonable to you? Revisit it in light of the ending.",
+  },
+  {
+    name: "Life and Fate",
+    author: "Vasily Grossman",
+    category: "Russian literature",
+    prompt:
+      "Follow an act of kindness through two storylines. How does its meaning change under pressure?",
+  },
+  {
+    name: "The Books of Jacob",
+    author: "Olga Tokarczuk",
+    category: "Literary fiction",
+    prompt:
+      "Compare a witness here with one in Life and Fate. What can each account tell you about the power of belief?",
+  },
 ]
 export const difficulty = (rank: number) =>
-  ["Foundation", "Practice", "Control", "Endurance", "Precision", "Mastery"][
-    Math.floor(rank / 3)
-  ]
+  [
+    "Foundation",
+    "Practice",
+    "Control",
+    "Endurance",
+    "Precision",
+    "Fluency",
+    "Technique",
+    "Balance",
+    "Integration",
+    "Mastery",
+  ][Math.floor(rank / 3)]
 export const levels = { Strength: strength, Yoga: yoga, Books: books }

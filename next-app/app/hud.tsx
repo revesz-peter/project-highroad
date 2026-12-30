@@ -1,5 +1,6 @@
 import { Check, ChevronLeft, ChevronRight, ChevronDown, X } from "lucide-react"
 import { useEffect, useRef } from "react"
+import { useSwipe } from "./use-swipe"
 import { sessionTime } from "./timing"
 import { days, paths, levels, type Path } from "./plans"
 import {
@@ -13,7 +14,6 @@ import {
   dateText,
   dateKey,
   sessionAt,
-  workoutMode,
 } from "./planner"
 
 export function Knot() {
@@ -90,13 +90,14 @@ export function Hud({
   return (
     <header className="hud">
       {back && (
-        <button className="back" onClick={back} aria-label="All paths">
+        <button className="back" onClick={back} aria-label="Back to skills">
           <ChevronLeft />
           <span>Skills</span>
         </button>
       )}
       <button
         className="rail"
+        aria-haspopup="dialog"
         onClick={openWeek}
         aria-label={
           range(start) +
@@ -108,7 +109,6 @@ export function Hud({
           done +
           " of 7 sessions · Open week"
         }
-        title={"Open week · Overall level " + level + " of " + total}
       >
         <Knot />
         <span className="stat">
@@ -126,15 +126,23 @@ export function Hud({
         </span>
         <Knot />
       </button>
-      <button className="plaque" onClick={openWeek}>
+      <button className="plaque" aria-haspopup="dialog" onClick={openWeek}>
         {offset ? "View week" : "This Week"} <ChevronDown size={18} />
       </button>
     </header>
   )
 }
-export function Footer({ week, go }: { week: Week; go: (path: Path) => void }) {
+export function Footer({
+  week,
+  active,
+  go,
+}: {
+  week: Week
+  active: Path
+  go: (path: Path) => void
+}) {
   return (
-    <footer>
+    <footer aria-label="Skills" role="navigation">
       {(["Books", "Strength", "Yoga"] as Path[]).map((p) => {
         const indices = slots(week, p)
         const count = indices.filter((i) => week.entries[i]?.done).length
@@ -142,15 +150,10 @@ export function Footer({ week, go }: { week: Week; go: (path: Path) => void }) {
           <button
             key={p}
             className="stat"
+            aria-current={p === active ? "true" : undefined}
             onClick={() => go(p)}
             aria-label={
-              p +
-              ", " +
-              count +
-              " of " +
-              indices.length +
-              " sessions · Open " +
-              p
+              p + ", " + count + " of " + indices.length + " sessions this week"
             }
           >
             <small>{p}</small>
@@ -172,7 +175,9 @@ export function WeekView({
   data,
   week,
   open,
+  offset,
 }: {
+  offset: number
   start: Date
   today: string
   move: (n: number) => void
@@ -185,6 +190,7 @@ export function WeekView({
   useEffect(() => {
     ref.current?.showModal()
   }, [])
+  const swipe = useSwipe(move)
   return (
     <dialog
       ref={ref}
@@ -194,7 +200,7 @@ export function WeekView({
         if (e.target === e.currentTarget) close()
       }}
     >
-      <div className="sheet">
+      <div className="sheet" {...swipe}>
         <button className="dismiss" onClick={close} aria-label="Close week">
           <X />
         </button>
@@ -202,13 +208,16 @@ export function WeekView({
           <button aria-label="Previous week" onClick={() => move(-1)}>
             <ChevronLeft />
           </button>
-          <button title="Return to this week" onClick={() => move(0)}>
-            {range(start)}
-          </button>
+          <h2 aria-live="polite">{range(start)}</h2>
           <button aria-label="Next week" onClick={() => move(1)}>
             <ChevronRight />
           </button>
         </div>
+        {offset !== 0 && (
+          <button className="link this-week" onClick={() => move(0)}>
+            Back to this week
+          </button>
+        )}
         {week.order.map((path, i) => {
           const level = scheduledLevel(data, week, i),
             date = shift(start, i)
@@ -227,16 +236,11 @@ export function WeekView({
                 {days[i].slice(0, 3)} <small>{dateText(date)}</small>
               </span>
               <span>
-                {path} · {level + 1}
+                {path}
                 {minutes && (
                   <span className="day-duration">≈ {minutes} min</span>
                 )}
-                <small>
-                  {plan?.name ?? levels[path][level].name}
-                  {path === "Strength" &&
-                    " · " +
-                      workoutMode(week.entries[i], level, data.strengthMode)}
-                </small>
+                <small>{plan?.name ?? levels[path][level].name}</small>
               </span>
               {week.entries[i]?.done ? (
                 <Check aria-label="Done" />

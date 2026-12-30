@@ -119,8 +119,17 @@ try {
     done: false,
     level: 3,
     mode: "Kettlebell",
+    bellVersion: 2,
+    training: {
+      Kettlebell: {
+        updated: Date.now(),
+        restUntil: Date.now() + 90000,
+        active: "kpress",
+        sets: { kpress: [{ side: "Right", reps: 5, kg: 12.5 }] },
+      },
+    },
     otherChecks: { Dumbbell: [1] },
-    checked: [0],
+    checked: [],
     note: "",
   }
   assert.equal((await call("PUT", api, { ...save, revision: 1 })).revision, 2)
@@ -138,7 +147,7 @@ try {
   assert.ok((await call("GET", session)).user.id === id)
   assert.deepEqual((await call("GET", api)).progress, progress)
   console.log(
-    "PASS restored program, MAX record, completed session and per-mode checks after fresh sign-in"
+    "PASS restored program, MAX record, completed session, sets, rest deadline and per-mode checks after fresh sign-in"
   )
   await call("POST", "/api/auth/sign-out", {})
 } catch (e) {

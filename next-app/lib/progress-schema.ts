@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { levels, paths, strengthModes } from "../app/plans"
+import { lifts, type Lift, levels, paths, strengthModes } from "../app/plans"
 import { groupStart, slots, testExercises, validTest } from "../app/planner"
 
 const rank = z
@@ -17,7 +17,27 @@ const order = z
   )
 const mode = z.enum(strengthModes)
 const checks = z.array(z.number().int().min(0).max(31)).max(32)
+const lift = z.enum(Object.keys(lifts) as [Lift, ...Lift[]])
+const timestamp = z.number().int().nonnegative().max(8640000000000000)
+const training = z.strictObject({
+  active: lift.optional(),
+  updated: timestamp,
+  restUntil: timestamp.optional(),
+  sets: z.partialRecord(
+    lift,
+    z
+      .array(
+        z.strictObject({
+          reps: z.number().int().min(1).max(999),
+          kg: z.number().positive().max(500).optional(),
+          side: z.enum(["Left", "Right"]).optional(),
+        })
+      )
+      .max(32)
+  ),
+})
 const entry = z.strictObject({
+  training: z.partialRecord(mode, training).optional(),
   mode: mode.optional(),
   bellVersion: z.literal(2).optional(),
   otherChecks: z.partialRecord(mode, checks).optional(),

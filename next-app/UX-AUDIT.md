@@ -52,3 +52,70 @@ At 375 × 812 on a signed-out production preview, completed all nine branches ac
 The production preview at 320 × 680 showed three upcoming Strength estimates in the weekly dialog without wrapping the session heading. The level 4 Pull estimate matched the 38-minute breakdown in the workout. Verified the slingshot cue, external demonstration link, halo on Push and the separate exercise checks. After reload at 390 × 844 the slingshot remained checked and the dead clean remained unchecked. Both dead clean photo positions and the alternative were available. These were isolated guest browser checks. A schema test covers the new account field.
 
 The 23 automated tests include the estimated duration for 216 sessions across four programs. Estimated ranges in minutes are Kettlebell 35–57, Dumbbell 30–47, Mixed 36–51 and Monk 30–56. The production build, type check, lint and whitespace checks passed.
+
+## Level menu and local coaching
+
+The level number opens the list. The left and right controls browse unlocked levels, disclose missing branches and open the readiness or MAX dialog. The level number, branch selection and equipment control stay separate. Program options and timing details now open on demand. A completed training week advances to the next week with a free session after confirmation.
+
+The design follows the supplied skill-screen references and the [Skyrim manual's menu overview](https://assets.ctfassets.net/rporu91m20dc/2VLVwistnGywCKuO8CUwCE/12180919f2102d4253bb034b0bb4b632/manual_skyrim-le_pc_en-int.pdf#page=6). Thin rules, a central title and diamonds group the controls. The list remains available as a direct alternative to precise star selection.
+
+Exercise instructions, photos and credits stay inside Highroad. The slingshot and halo paths use short text, direction arrows and a moving bell. Pause and reverse controls are available. The [research notes](STRENGTH.md) retain source references outside the workout.
+
+Tested a separate production preview at 1280 × 800, 375 × 812 and 320 × 680. Checked program and timing menus, the level list, the locked arrow, browsing back and forward, keyboard arrows, slingshot controls and the halo path. After completing three test sessions, the right arrow opened confirmation and advanced from 4 to 5 in a fresh week. All 24 automated tests passed, including the MAX gate and cross-skill arrow rules. These were browser viewport checks.
+
+## Thirty-star paths and workout tracking
+
+The first expanded layout let neighboring paths touch on narrow screens. Replaced the outer web with mirrored paths on the sword blade and guard, five lotus petals and the two pages of a book. Reduced the scale of the side constellations on phones. Every path still has a direct level list. Locked rows now open a read-only preview and scroll into view under the pinned title.
+
+- Checked the local production build at 1280 × 800 and at phone viewport sizes of 375 × 812 and 320 × 680. All 90 star centers resolved to the correct button on the narrowest viewport. Closely spaced stars can still require precision. Use the level list for larger targets.
+- Tested the guest flow with a 12 kg floor press on the left. After reload, Resume reopened the movement on the right, with the original set and running rest timer. Undo returned to the first side.
+- Verified the level 30 preview was visible on a narrow phone and showed the three strength sessions. No browser warnings or errors were reported during the final check.
+- The 29 automated tests include the completed 18-book migration, strength dose parsing, four program types, all advancement gates, paired ladder entries, partial progress, resume and account payload validation. Physical phone testing and a live signed-in round trip for the new fields remain release checks.
+
+## Mobile, sign-in and simplification audit · 30 December 2026
+
+### Why phones failed
+
+| Finding | Severity | Change |
+| --- | --- | --- |
+| Neon's client calls `crypto.randomUUID` on import. Browsers remove it on plain http outside localhost, so the whole app crashed on a phone over Wi-Fi. Swipes and sign-in both died with it. | Critical | Added a fallback that loads first. |
+| Safari drops `Secure` cookies on http. The account was created, then the session vanished. | Critical | On private http addresses only, the server also sets a non-secure copy. |
+| Neon rejects any origin except localhost. | Critical | On private http addresses only, same-origin requests are passed on as localhost. |
+| The documented dev command listened on this computer only, and dev assets were blocked for other addresses. | High | Added `pnpm dev:phone` and allowed private address ranges in development. |
+| Neon's client throws rejections. A wrong password or a used email read as a connection failure. | High | Each case has its own message. A used email switches to Sign in. |
+| No way back in after forgetting a password. | High | Added reset by emailed code. |
+| A server outage locked guests out of data stored on their own device. | High | Guests continue with local progress. |
+
+### Workflow
+
+| Finding | Change |
+| --- | --- |
+| Swipes worked only over the constellation. | Added swipes to the whole sky, sessions, player and week. The sky follows the finger. |
+| The phone's Back gesture left the app. | Back returns to the sky. |
+| "Monday · Push" did not read as an action. | A plaque says Start, Continue, Read, Level up or Take the MAX test. |
+| Stars and date tabs both chose the session. | Removed the tabs. The session name, date and three diamonds take one line. |
+| MAX records and the rest timer took space on every visit. | Records moved to the level list. The timer appears once an exercise is open. |
+| Two forward buttons in the player did the same thing on most pages. | One button, plus Skip when there is something to skip. |
+| The bottom bar scrolled away on long sessions. | It stays at the bottom. |
+| Swiping through a whole workout left everything unchecked and sent you back to the list. | The last page always finishes the workout, with a link to review the list. |
+| The 30-star figures were mirrored grids. | Restored the engraved figures and 18 original stars, with 12 faint stars scattered around them. |
+| Finishing a session led nowhere. | It offers the next session. |
+| Tapping the week title to return to today was hidden. | Added Back to this week. |
+| "Sign in" touched the header on tablets. The next level's label touched the plaque on phones. | Adjusted spacing. |
+
+The three-part header, plaque, descriptions and gauges stay as they were to match Skyrim. About 60 unused style rules were removed.
+
+### Checked
+
+- Playwright with emulated touch at 390 × 844 in Chromium: swipes, scrolling, Back, week, completion and guest use with the server blocked.
+- Sign-up, import, reload, sign-out, wrong password, used email and sign-in in WebKit and Chromium, on localhost and a Wi-Fi address, against a production build. The temporary accounts were deleted.
+- Layout at 320 × 640, 390 × 844, 844 × 390, 820 × 1180 and 1440 × 810, with no sideways overflow.
+- 32 automated tests, types, lint and production build.
+
+### Still open
+
+- Not tested on a physical phone or with a screen reader.
+- The reset form and a wrong code were tested. Delivery of the email was not.
+- New accounts are not email-verified.
+- The live site's address is registered in Neon Auth's trusted domains. Sign-up and sign-in were tested there. Any other public address must be added the same way.
+- Image rights need review before a public release.

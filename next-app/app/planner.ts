@@ -1,3 +1,4 @@
+import type { TrainingLog } from "./sets"
 import {
   type Path,
   pattern,
@@ -13,6 +14,7 @@ export type Entry = {
   checked: number[]
   note: string
   mode?: StrengthMode
+  training?: Partial<Record<StrengthMode, TrainingLog>>
   bellVersion?: 2
   otherChecks?: Partial<Record<StrengthMode, number[]>>
 }
@@ -50,10 +52,20 @@ export const initial: Progress = {
 }
 export const storageKey = "highroad.v4"
 
+// Previously finished shelves become the first open group in an expanded catalog.
+export function normalizeProgress(data: Progress): Progress {
+  if (!data.finished || data.read.length >= levels.Books.length) return data
+  return {
+    ...data,
+    finished: false,
+    level: { ...data.level, Books: data.read.length },
+  }
+}
+
 // Import only training data from the original profile-based app.
 export function readProgress(storage: Pick<Storage, "getItem">): Progress {
   const saved = storage.getItem(storageKey)
-  if (saved) return JSON.parse(saved)
+  if (saved) return normalizeProgress(JSON.parse(saved))
   const v3 = storage.getItem("highroad.v3")
   const previous = v3 ?? storage.getItem("highroad.v2")
   const old = previous ?? storage.getItem("highroad.v1")
@@ -333,6 +345,26 @@ export function previousTest(
 export function firstSlot(data: Progress, week: Week, path: Path) {
   const indices = slots(week, path)
   const done = branchesDone(data, path, data.level[path])
+  if (path === "Strength") {
+    const mode = data.strengthMode ?? "Kettlebell"
+    const active = indices
+      .filter((i, n) => {
+        const e = week.entries[i]
+        return (
+          !done[n] &&
+          e &&
+          !e.done &&
+          e.level === data.level.Strength &&
+          (e.training?.[mode] || (e.mode === mode && e.checked.length))
+        )
+      })
+      .sort(
+        (a, b) =>
+          (week.entries[b].training?.[mode]?.updated ?? 0) -
+          (week.entries[a].training?.[mode]?.updated ?? 0)
+      )
+    if (active.length) return active[0]
+  }
   return (
     indices.find((i, n) => !done[n] && !week.entries[i]?.done) ??
     indices.find((i) => !week.entries[i]?.done) ??
@@ -394,4 +426,23 @@ export function earnedStars(data: Progress, path: Path) {
     return level + (count + Number(!needsTest(data, path, level))) / 4
   }
   return level + count / 3
+}
+
+// Arrow navigation cannot change rank. A ready gate still needs confirmation.
+export function levelStep(
+  data: Progress,
+  path: Path,
+  level: number,
+  step: -1 | 1
+) {
+  const target = level + step
+  if (unlocked(data, path, target)) return "browse"
+  if (step === -1) return "end"
+  if (path === "Books") return target === levels.Books.length ? "end" : "locked"
+  if (!branchesDone(data, path, level).every(Boolean))
+    return level === levels[path].length - 1 && !needsTest(data, path, level)
+      ? "end"
+      : "locked"
+  if (needsTest(data, path, level)) return "test"
+  return target === levels[path].length ? "end" : "advance"
 }

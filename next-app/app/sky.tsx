@@ -4,6 +4,9 @@ import { Check, LockKeyhole } from "lucide-react"
 import { levels, programs, type Path } from "./plans"
 import {
   branchesDone,
+  slots,
+  workoutEntry,
+  type Week,
   groupStart,
   unlocked,
   type Progress,
@@ -12,6 +15,7 @@ import {
   needsTest,
 } from "./planner"
 import { maps, project, hitRegions } from "./maps"
+import { approach } from "./sets"
 import { Sigil } from "./sigils"
 
 const glide = { duration: 0.58, ease: [0.23, 0.65, 0.25, 1] as const }
@@ -60,6 +64,8 @@ export function Constellation({
             {edges.map(([a, b]) => (
               <motion.line
                 key={a + "-" + b}
+                // Later stars stay in the background until they are earned.
+                opacity={Math.max(a, b) >= 18 ? 0.3 : 1}
                 initial={false}
                 animate={{
                   x1: coords[a][0],
@@ -101,7 +107,8 @@ export function Constellation({
               "node " +
               (i === active ? "active " : "") +
               (earned(i) ? "earned " : "") +
-              (locked ? "locked" : "")
+              (locked ? "locked" : "") +
+              (points[i][3] >= 0.82 ? " anchor" : i >= 18 ? " distant" : "")
             }
             aria-label={
               path +
@@ -164,6 +171,7 @@ export function BranchTree({
   level,
   branch,
   data,
+  week,
   choose,
   onReady,
 }: {
@@ -171,12 +179,27 @@ export function BranchTree({
   path: Path
   level: number
   branch: number
+  week: Week
   data: Progress
   choose: (n: number) => void
 }) {
   const reduced = useReducedMotion()
   const done = branchesDone(data, path, level)
   const books = path === "Books"
+  const mode = data.strengthMode ?? "Kettlebell"
+  const partial = books
+    ? []
+    : slots(week, path).map((slot, i) => {
+        const entry = week.entries[slot]
+        if (!entry || entry.done || entry.level !== level || done[i]) return 0
+        return path === "Yoga"
+          ? approach(levels.Yoga[level].sessions[i], entry, mode)
+          : approach(
+              programs[mode][level].sessions[i],
+              workoutEntry(entry, level, mode, i),
+              mode
+            )
+      })
   const stage = books ? Math.floor(level / 3) : level
   const names = books
     ? levels.Books.slice(groupStart(level), groupStart(level) + 3).map((b) =>
@@ -214,6 +237,43 @@ export function BranchTree({
                 d={`M160 222 L${x} ${y}`}
                 className={"thread " + (branch === i ? "lit" : "open")}
               />
+              {!!partial[i] && (
+                <motion.path
+                  className="charged"
+                  d={`M160 222 L${x} ${y}`}
+                  initial={{ pathLength: reduced ? partial[i] : 0 }}
+                  animate={{ pathLength: partial[i] }}
+                  transition={transition}
+                />
+              )}
+              {Array.from(
+                { length: Math.max(0, Math.floor(stage / 3) - 5) },
+                (_, j) => {
+                  const fraction = (j + 1) / (Math.floor(stage / 3) - 4)
+                  const u = 160 + (x - 160) * fraction,
+                    v = 222 + (y - 222) * fraction
+                  return (
+                    <rect
+                      key={j}
+                      x={u - 2}
+                      y={v - 2}
+                      width="4"
+                      height="4"
+                      transform={`rotate(45 ${u} ${v})`}
+                      stroke={
+                        done[i] || partial[i] >= fraction
+                          ? "#ffd698"
+                          : "#c3d6ef"
+                      }
+                      fill={
+                        done[i] || partial[i] >= fraction
+                          ? "#fff1c8"
+                          : "#152130"
+                      }
+                    />
+                  )
+                }
+              )}
               {done[i] && (
                 <motion.path
                   className="charged"

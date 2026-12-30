@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useEffectEvent, useState, useRef } from "react"
 import {
   MotionConfig,
   motion,
@@ -8,12 +8,15 @@ import {
   useMotionValue,
   useTransform,
   animate,
+  type MotionValue,
 } from "motion/react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, LockKeyhole } from "lucide-react"
+import { useSwipe } from "./use-swipe"
+import { resumeStrength } from "./sets"
 import { AccountMenu, useProgress } from "./account"
 import { Hud, Footer, WeekView } from "./hud"
 import {
-  days,
+  books,
   levels,
   paths,
   programs,
@@ -35,19 +38,25 @@ import {
   unlocked,
   earnedStars,
   needsTest,
+  branchesDone,
+  sessionAt,
 } from "./planner"
 
 type Focus = { slot: number; level: number }
 
 function Orbit({
   side,
+  drag,
   children,
 }: {
   side: number
+  drag: MotionValue<number>
   children: React.ReactNode
 }) {
   const reduced = useReducedMotion()
-  const position = useMotionValue(side)
+  const rest = useMotionValue(side)
+  // The finger's travel adds to the resting place, so the sky follows it.
+  const position = useTransform(() => rest.get() + drag.get())
   const x = useTransform(
     position,
     (v) => Math.sin((v * Math.PI * 2) / 3) * 115.47 + "%"
@@ -64,14 +73,14 @@ function Orbit({
     Math.min(1, Math.max(0, 1.58 + 1.56 * Math.cos((v * Math.PI * 2) / 3)))
   )
   useEffect(() => {
-    const current = position.get()
+    const current = rest.get()
     const nearest = side + 3 * Math.round((current - side) / 3)
-    const controller = animate(position, nearest, {
+    const controller = animate(rest, nearest, {
       duration: reduced ? 0 : 0.72,
       ease: [0.28, 0.6, 0.16, 1],
     })
     return () => controller.stop()
-  }, [position, side, reduced])
+  }, [rest, side, reduced])
   return (
     <motion.section
       className={"path " + (side ? "neighbor" : "featured")}
@@ -119,10 +128,28 @@ export default function Page() {
         ? focus.level % 3
         : slots(week, path).indexOf(focus.slot)
       : 1
+  // A session adds one history entry, so the phone's Back gesture returns to
+  // the sky instead of leaving the app.
+  function enter(next: Focus) {
+    if (!window.history.state?.highroad)
+      window.history.pushState({ highroad: true }, "")
+    setFocus(next)
+  }
   function home() {
+    if (focus && window.history.state?.highroad) window.history.back()
     setFocus(null)
     window.scrollTo(0, 0)
   }
+  useEffect(() => {
+    function back() {
+      if (window.history.state?.highroad) return
+      setFocus(null)
+      setCalendar(false)
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener("popstate", back)
+    return () => window.removeEventListener("popstate", back)
+  }, [])
   function open(
     slot: number,
     level = scheduledLevel(data, week, slot),
@@ -137,7 +164,7 @@ export default function Page() {
     setLock(null)
     setCalendar(false)
     setCenter(week.order[slot])
-    setFocus({ slot, level })
+    enter({ slot, level })
     if (
       !focus ||
       updated !== data ||
@@ -160,13 +187,40 @@ export default function Page() {
     else open(slots(week, path)[n], focus.level)
   }
   const active = path || center
-  const sessionDays = slots(week, active)
-    .map((i) => days[i])
-    .join(", ")
+  const nextSlot = firstSlot(data, week, active)
+  const nextLevel = active === "Books" ? currentBook(data) : data.level[active]
+  const nextPlan = sessionAt(week, nextSlot, nextLevel, data.strengthMode)
+  const nextName = nextPlan?.name ?? books[nextLevel].name
+  const logged = slots(week, active).every((i) => week.entries[i]?.done)
+  const earned = branchesDone(data, active, nextLevel).every(Boolean)
   const index = paths.indexOf(active)
   function turn(step: number) {
+    setLock(null)
     setCenter(paths[(index + 3 + step) % 3])
   }
+  const reduced = useReducedMotion()
+  const drag = useMotionValue(0)
+  const swipeSky = useSwipe(turn, {
+    onDrag(dx) {
+      if (dx && !reduced)
+        drag.set(Math.max(-0.9, Math.min(0.9, dx / (window.innerWidth * 0.6))))
+      else
+        animate(drag, 0, {
+          duration: reduced ? 0 : 0.4,
+          ease: [0.28, 0.6, 0.16, 1],
+        })
+    },
+  })
+  const detail = useRef<HTMLElement>(null)
+  const swipeSession = useSwipe((step) => {
+    selectBranch((branch + step + 3) % 3)
+    // Start the new session at its top when the old one was scrolled.
+    const top = detail.current
+      ?.querySelector(".routine")
+      ?.getBoundingClientRect().top
+    if (top !== undefined && top < 0) window.scrollBy(0, top - 12)
+  })
+  const escape = useEffectEvent(home)
   useEffect(() => {
     if (calendar || state.status === "loading" || state.status === "failed")
       return
@@ -178,9 +232,14 @@ export default function Page() {
         document.querySelector("dialog[open]")
       )
         return
-      if (e.key === "Escape") home()
-      if (e.target instanceof Element && e.target.closest(".demo")) return
+      if (e.key === "Escape") escape()
+      if (
+        e.target instanceof Element &&
+        e.target.closest(".demo,input,select,textarea")
+      )
+        return
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        if (focus && !e.shiftKey) return
         e.preventDefault()
         const step = e.key === "ArrowLeft" ? -1 : 1
         if (focus) {
@@ -193,7 +252,7 @@ export default function Page() {
         } else setCenter(paths[(index + 3 + step) % 3])
       }
       if (e.key === "Enter" && !focus && e.target === document.body) {
-        setFocus({
+        enter({
           slot: firstSlot(data, week, active),
           level: active === "Books" ? currentBook(data) : data.level[active],
         })
@@ -202,6 +261,21 @@ export default function Page() {
     window.addEventListener("keydown", navigate)
     return () => window.removeEventListener("keydown", navigate)
   }, [calendar, focus, active, index, week, data, branch, state.status])
+  const resume =
+    active === "Strength" && !focus && !offset
+      ? resumeStrength(data)
+      : undefined
+  const action = resume
+    ? "Continue " + resume.name
+    : active !== "Books" && earned
+      ? needsTest(data, active, nextLevel)
+        ? "Take the MAX test"
+        : nextLevel < levels[active].length - 1
+          ? "Level up to " + (nextLevel + 2)
+          : "Review " + active
+      : active === "Books"
+        ? (data.finished ? "Review " : "Read ") + nextName
+        : (logged ? "Review " : "Start ") + nextName
   const description = {
     Strength: modeDescriptions[data.strengthMode ?? "Kettlebell"],
     Yoga: "Practice Hatha, slow Vinyasa and gentle Yin poses.",
@@ -219,9 +293,10 @@ export default function Page() {
         />
         <AccountMenu state={state} />
         {focus && path ? (
-          <main className="detail">
+          <main className="detail" ref={detail} {...swipeSession}>
             <section className="tree" aria-label={path + " levels"}>
               <BranchTree
+                week={week}
                 key={
                   path +
                   "-" +
@@ -234,13 +309,6 @@ export default function Page() {
                 choose={selectBranch}
                 onReady={() => confirmation.current?.showModal()}
               />
-              <button
-                className="current-rank"
-                onClick={() => choose(path)}
-                title="Return to your current level"
-              >
-                <span>{path}</span> <b>{data.level[path] + 1}</b>
-              </button>
             </section>
             <PracticeView
               key={key + path + focus.slot + "-" + focus.level}
@@ -252,13 +320,20 @@ export default function Page() {
               save={save}
               {...focus}
               open={open}
-              nextWeek={() => {
-                const next = getWeek(data, dateKey(shift(start, 7)))
-                setOffset(offset + 1)
+              nextWeek={(updated = data) => {
+                let ahead = 1
+                let next = getWeek(updated, dateKey(shift(start, 7)))
+                while (slots(next, path).every((i) => next.entries[i]?.done)) {
+                  ahead++
+                  next = getWeek(updated, dateKey(shift(start, ahead * 7)))
+                }
+                setOffset(offset + ahead)
                 setFocus({
-                  slot: firstSlot(data, next, path),
+                  slot: firstSlot(updated, next, path),
                   level:
-                    path === "Books" ? currentBook(data) : data.level[path],
+                    path === "Books"
+                      ? currentBook(updated)
+                      : updated.level[path],
                 })
                 window.scrollTo(0, 0)
               }}
@@ -267,6 +342,7 @@ export default function Page() {
         ) : (
           <main
             className="overview"
+            {...swipeSky}
             inert={state.status === "loading" || state.status === "failed"}
           >
             <section className="paths" aria-label="Choose a skill">
@@ -274,7 +350,7 @@ export default function Page() {
                 const side = ((i - index + 4) % 3) - 1
                 const current = data.level[p]
                 return (
-                  <Orbit key={p} side={side}>
+                  <Orbit key={p} side={side} drag={drag}>
                     <Constellation
                       path={p}
                       side={side}
@@ -339,40 +415,58 @@ export default function Page() {
               animate={{ opacity: 1 }}
               transition={{ duration: 0.35 }}
             >
-              <button onClick={() => choose(active)}>
-                {lock?.path === active ? (
-                  <>
-                    {" "}
-                    {
-                      (active === "Strength"
-                        ? programs[data.strengthMode ?? "Kettlebell"]
-                        : levels[active])[lock.level].name
-                    }{" "}
-                    · Locked
-                    <br />
-                    {active === "Books"
-                      ? "Finish the current set of three books."
-                      : needsTest(data, active, data.level[active])
-                        ? "Complete all three branches and the MAX test first."
-                        : "Complete all three branches of level " +
-                          (data.level[active] + 1) +
-                          " first."}
-                  </>
-                ) : (
-                  <>
-                    {description[active]}
-                    <br />
-                    {sessionDays}
-                  </>
-                )}
+              {lock?.path === active ? (
+                <p>
+                  <LockKeyhole size={15} aria-hidden />{" "}
+                  {
+                    (active === "Strength"
+                      ? programs[data.strengthMode ?? "Kettlebell"]
+                      : levels[active])[lock.level].name
+                  }{" "}
+                  is locked.{" "}
+                  {active === "Books"
+                    ? "Finish the current three books first."
+                    : needsTest(data, active, data.level[active])
+                      ? "Finish the three sessions and the MAX test first."
+                      : "Finish the three sessions of level " +
+                        (data.level[active] + 1) +
+                        " first."}
+                </p>
+              ) : (
+                <p>{description[active]}</p>
+              )}
+              <button
+                className="begin"
+                onClick={() => {
+                  if (!resume) return choose(active)
+                  const weeks = Math.round(
+                    (new Date(resume.date + "T12:00:00").getTime() -
+                      start.getTime()) /
+                      604800000
+                  )
+                  setOffset(weeks)
+                  enter({ slot: resume.slot, level: data.level.Strength })
+                  window.scrollTo(0, 0)
+                }}
+              >
+                <span>{action}</span>
+                <ChevronRight size={19} aria-hidden />
               </button>
             </motion.div>
           </main>
         )}
-        <Footer week={week} go={(p) => choose(p)} />
+        <Footer
+          week={week}
+          active={active}
+          go={(p) => {
+            setLock(null)
+            if (focus) choose(p)
+            else setCenter(p)
+          }}
+        />
         {calendar && (
           <WeekView
-            {...{ week, data, today, start, open }}
+            {...{ week, data, today, start, open, offset }}
             close={() => setCalendar(false)}
             move={(n) => {
               setOffset(n ? offset + n : 0)

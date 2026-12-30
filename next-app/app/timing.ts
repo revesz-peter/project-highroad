@@ -1,8 +1,13 @@
+import { prescription } from "./sets"
 import type { Lift, Routine } from "./plans"
 
 // Planning assumptions, not a prescribed tempo. Single-side work includes
 // both sides and time to park the bell, switch grip and set up again.
 const secondsPerRep: Partial<Record<Lift, number>> = {
+  fullClean: 14,
+  rackPair: 15,
+  pushTap: 8,
+  dbDrive: 7,
   swing: 2,
   deadSwing: 6,
   clean: 6,
@@ -23,19 +28,19 @@ export function sessionTime(plan: Routine, level: number) {
   const rounds = plan.rounds ?? 1
   let work = 0
   let rest = (rounds - 1) * 120
-  for (const [i, [, dose, , demo]] of plan.moves.entries()) {
-    if (!("lift" in demo))
-      throw Error("Session timing requires strength exercises")
-    const id = demo.lift
-    const both = dose.includes("/ side") || dose.includes("/ hand")
-    const ladder = i === 0 ? plan.ladder : undefined
-    const sets = plan.rounds ? 1 : Number(dose.split(" × ")[0])
-    const reps = ladder
-      ? ladder.reduce((a, b) => a + b, 0)
-      : parseInt(dose.split(" × ").at(-1)!, 10)
+  for (const i of plan.moves.keys()) {
+    const {
+      lift: id,
+      paired: both,
+      ladder,
+      targets,
+      unit,
+    } = prescription(plan, i)
+    const sets = targets.length / (ladder?.length ?? 1) / rounds
+    const reps = ladder ? ladder.reduce((a, b) => a + b, 0) : targets[0]
     if (!Number.isInteger(sets) || !Number.isInteger(reps))
-      throw Error("Unknown exercise dose " + dose)
-    const seconds = dose.includes("sec") ? 1 : (secondsPerRep[id] ?? 4)
+      throw Error("Unknown exercise dose " + plan.moves[i][1])
+    const seconds = unit === "sec" ? 1 : (secondsPerRep[id] ?? 4)
     const change = both ? (ladder?.length ?? 1) * 10 : 0
     work += rounds * sets * (reps * seconds * (both ? 2 : 1) + change)
     if (ladder) rest += sets * (ladder.length - 1) * 60
