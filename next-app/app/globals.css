@@ -3029,8 +3029,9 @@ footer [aria-current] small {
 .app {
   padding-bottom: 0;
 }
+/* The border counts toward the height, or the sky gains a scrollbar. */
 footer {
-  box-sizing: content-box;
+  height: calc(var(--bottom) + var(--safe-bottom));
   padding-bottom: var(--safe-bottom);
 }
 
