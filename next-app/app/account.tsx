@@ -48,7 +48,8 @@ const intros: Record<Mode, string> = {
   signup:
     "Optional. An account saves your progress and syncs it across devices.",
   forgot: "We’ll email you a code to set a new password.",
-  reset: "If that email has an account, a code is on its way. Check spam too.",
+  reset:
+    "We only send a code if this email already has an account. Nothing after a few minutes? Check spam, or go back and create an account.",
 }
 const actions: Record<Mode, string> = {
   signin: "Sign in",

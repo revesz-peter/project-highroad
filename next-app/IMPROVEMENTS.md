@@ -8,6 +8,18 @@ Keep the constellation view focused on choosing a skill. Put details where they 
 - Strength supports optional weight and rep records by movement, program, side and ladder rung. A previous matching workout is available inside the exercise.
 - The Strength home shortcut resumes an unfinished branch. Side selection and the rest deadline persist on reload. Test on a physical phone and with a disposable signed-in account before release.
 
+## Recommended next · 30 December 2026
+
+Ordered by how much each one helps on a normal training day.
+
+1. **Workout mode on the phone.** Keep the screen awake in the player. Start the rest timer when a set is logged, and signal the end with a sound, plus vibration where the phone supports it. Small, and it helps in every session.
+2. **Install and train offline.** Add a home-screen icon and full-screen launch, then cache the app, cues and photos. Queue changes until the connection returns. This covers item 5 below.
+3. **Start from today.** The sky always offers the first unfinished session, so on Wednesday it can still say Monday's Push. Offer today's session first, show a missed one as a quiet second choice, and let sessions move to another day.
+4. **Suggest the next weight.** Use the sets already logged. This is item 1 below.
+5. **A level-up moment.** The constellation line ignites, the new star flares and the level number rolls over, with an optional sound. Skip travel under reduced motion.
+6. **A weekly letter.** An opt-in Sunday email: sessions done, stars earned, what opens next. Neon only sends account codes, so this one needs an email service such as Resend, a schedule, a stored opt-in and an unsubscribe link.
+7. **Account basics.** Confirm the email at sign-up, change the password, export progress and delete the account.
+
 ## Next release · Training history
 
 1. **Use recorded results to guide the next session.** Offer a same-load repeat when reps fell short or a side was missed. Let the user opt into a lighter week. Ask about form and recovery before suggesting any increase. Never infer readiness from attendance.
