@@ -46,6 +46,10 @@ Oswald is the display face for names, numbers and actions. Source Sans 3 is for 
 - **Gauge**: silver ends, recessed track. Zero is truly empty.
 - **Diamonds**: checks, session position and MAX levels. Filled gold means earned.
 
+## App icon
+
+A road up a mountain to a star, as pixel art: the app's name as a picture. It is drawn on a 32 × 32 grid and only scaled by whole numbers (36 for iPhone, 40 for Android's cropped icon), so the pixels stay sharp. `app/icon.svg` is its own 16 × 16 drawing for browser tabs. Keep the star's four rays equal and clear of the peak, or it reads as a cross. Give changed icons a new file name, because phones cache them.
+
 ## Size and motion
 
 - Touch targets are 44px where the layout allows. The rail looks shorter, so its tap area extends past its edges.
