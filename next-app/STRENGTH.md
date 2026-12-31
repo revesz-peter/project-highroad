@@ -1,17 +1,17 @@
 # Strength programs and MAX checkpoints
 
-Start with one kettlebell and three spaced workouts. Each branch emphasizes a different movement, while the week trains the whole body. Repeat a level for as many weeks as needed. These are original plans for a generally healthy adult. A person's age, height and body mass do not determine their working weight or readiness for ballistic lifts.
+Start with one kettlebell and three spaced workouts. Each branch emphasizes a different movement, while the three together train the whole body. Repeat a level for as many weeks as needed. These are original plans for a generally healthy adult. A person's age, height and body mass do not determine their working weight or readiness for ballistic lifts.
 
 ## Pick the version you can actually train
 
-| Program | Weekly focus | What changed |
+| Program | Focus | What changed |
 | --- | --- | --- |
 | Kettlebell, the default | Press and squat on Push, hinge and row on Pull, combine leg drive and upper body work on Legs & core | Every working exercise moves. Marching replaces suitcase holds. Lunges and combinations replace rack holds. One bell at a time. |
 | Dumbbell | Floor and overhead presses, rows, hinges, curls, squats and split squats | A complete dumbbell track that keeps the overhead ladder and uses a suitcase hold for core work. |
 | Mixed | Traditional free weights, assisted or strict pull-ups, push-ups, core work and optional vest | Preserves the previous progression and completed workouts recorded before the program picker. |
 | Monk | Bodyweight practice with one bell, a horse stance, push-ups, squats, rows and planks | Introduces two-round circuits at level 4, three rounds at 7 and four at 16. The stance stays here for deliberate practice. |
 
-All four share a Strength rank. Switching preserves each program's partial checks on that date. A completed date retains the original routine. A repeated branch cannot earn a second star. Warm-ups and stretches use free movement in every program.
+All four share a Strength rank. Switching preserves each program's partial checks. A completed session keeps the program it was done with. A repeated branch cannot earn a second star. Warm-ups and stretches use free movement in every program.
 
 ## One-bell progression
 
@@ -65,7 +65,7 @@ The timings are estimates across the prescribed sets. Optional carries, extra re
 
 ## MAX tests and score history
 
-Every third Strength star has a diamond. Complete all three branches to light the MAX star. Record one set when rested. Choose Later to return another day. This checkpoint does not add a day to the weekly calendar. Level 30 uses the same rule to finish the journey.
+Every third Strength star has a diamond. Complete all three branches to light the MAX star. Record one set when rested. Choose Later to return another day. This checkpoint is not an extra session. Level 30 uses the same rule to finish the journey.
 
 - For a useful comparison, repeat one movement under the same conditions. Alternating push-ups and pull-ups gives three scores per exercise over the journey.
 - Warm up, rehearse a few easy reps, rest, then perform one continuous set. Count only complete reps and stop when the next one would need a change of form. Stop immediately for pain or dizziness. See [Mayo Clinic's push-up assessment](https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/fitness/art-20046433) and the [Marine Corps pull-up progression guide](https://www.marines.mil/portals/1/docs/pulluptrainingguide.pdf).

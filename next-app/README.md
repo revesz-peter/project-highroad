@@ -4,19 +4,19 @@ Run `pnpm install` and `pnpm dev --hostname 127.0.0.1` from this folder, then op
 
 ## Using the sky
 
-Swipe to change skill, session, player page, photo or week. See [workflows and gestures](UX.md) and [the look](UI.md).
+Swipe to change skill, session, player page, photo or month. See [workflows and gestures](UX.md) and [the look](UI.md).
 
 Choose a constellation to center it. Open its name to resume or select an unlocked star. Each skill has 30 stars and ten tiers. Left and right switch skills on the sky and browse unlocked levels inside a skill. Shift plus left or right changes branches. The arrows beside a level title do the same level navigation. A locked arrow shows what remains. A ready arrow opens confirmation or a MAX test. Enter opens the centered skill from the page background. Escape closes a dialog or returns to the sky. Inside a skill, tap the level or book number to find unlocked stages and review past work. Select a locked row to preview its sessions or reading prompt. This never changes rank.
 
 - **Strength** includes Push, Pull and Legs & core. Tap the program name to choose Kettlebell (default), Dumbbell, Mixed or Monk. Each keeps separate partial checks and shares your rank. Completed workouts keep their logged program.
 - **Set logging** is optional. Expand a working exercise to log the actual reps, steps or seconds and an optional weight. Dumbbell pairs use kg per dumbbell. Single weights and vests use the actual load. MAX tests retain their existing combined dumbbell convention. Choose the starting side before the first set, then follow each side or rung. Undo removes the last entry. The final set checks the exercise. You can still check exercises manually or complete a session without entering any numbers.
-- **Resume** on the Strength sky reopens the most recently logged unfinished branch in the selected program, including a previous week. The countdown uses a saved deadline. Last time shows the same movement in the same program on a prior completed date. Use This Week to choose a specific day.
-- **Workout length** appears beside each upcoming strength session in This Week. Tap the minutes inside the routine to see warm-up, bell practice, working sets including rest, and cool-down. Kettlebell sessions start with a slingshot, halo or figure eight.
+- **Resume** on the sky reopens the most recent unfinished session, whichever day it was started. The countdown uses a saved deadline. Last time shows the same movement in the same program from the latest finished session.
+- **Workout length** appears next to the program name. Tap the minutes to see warm-up, bell practice, working sets including rest, and cool-down. Kettlebell sessions start with a slingshot, halo or figure eight.
 - **MAX tests** appear after all three branches at every third Strength level through 30. Save a clean set or an easier practice set. No minimum score applies. Open **MAX records** from the Strength level list to compare like efforts. See [programs and research](STRENGTH.md).
 - **Yoga** includes Hatha, Slow Vinyasa and Yin & rest.
-- Complete all three branches in any order, across as many weeks as needed. Repeats count once toward the gate. Choose **Level up** at the top star or after the exercise list to confirm readiness.
-- **Books** unlocks three titles at a time. Log an individual reading session or finish a title. Finish the set in any order to open the next three. Logged reading resumes across weeks.
-- **This Week** shows the seven dated sessions. Weekly gauges count completed days. The gauges under skill names show cumulative progress. The diamond marks the selected practice and gold links show completed branches.
+- Complete all three branches in any order, over as many days as needed. Repeats count once toward the gate. Choose **Level up** at the top star or after the exercise list to confirm readiness.
+- **Books** unlocks three titles at a time. Log an individual reading session or finish a title. Finish the set in any order to open the next three. The last book you logged stays current until you finish it.
+- **Any skill, any day.** Nothing is scheduled. The calendar in the top bar and the profile fills each day with the colors of the skills you did. Tap a day for details, or open Suggested week for one balanced rhythm. The bottom gauges count the three stars of the current level, or the three open books.
 
 Select an exercise name to see photos, captions and form cues. Slingshots and halos have a top-down motion guide with pause and reverse controls. The app keeps exercise instructions and image credits local. Where available, use the arrows for more positions. Some examples show a base movement or a harder variation. Read the instructions for the intended setup.
 
@@ -26,7 +26,7 @@ The [training notes](TRAINING.md) cover exercise selection, progression and sour
 
 Edit the plans and reading list in `app/plans.ts`. Calendar, storage migration and progression rules live in `app/planner.ts`. The point at index N in `app/maps.ts` corresponds to level N + 1. Motion animates the camera in `app/sky.tsx` over a procedural star field.
 
-The browser saves guest changes under `highroad.v4`. Migration keeps ranks, finished books, completed sessions, notes and schedule from versions 1–3. Earlier exercise checkmarks are indexed by position, so they reset when the exercise lists change. Older storage keys remain untouched.
+The browser saves guest changes under `highroad.v5`, as a journal of dated sessions. Versions 1–4 are converted: ranks, finished books and completed sessions stay, on the day their sets were logged or else their planned day. Version 4 kept fixed weekdays. Earlier exercise checkmarks are indexed by position, so those from versions 1–3 reset when the exercise lists change. Older storage keys remain untouched.
 
 The backgrounds were adapted from the supplied image references for this personal app. The 69 local visual references in `public/guides` come from Wikimedia Commons and [Free Exercise DB](https://github.com/yuhonas/free-exercise-db#license--attribution). See `app/photos.ts` for the cue mapping and `app/credits.json` for individual Commons credits and licenses. Check rights to the background imagery and exercise database photos before public release. The database maintainer flags uncertainty about the original image rights.
 

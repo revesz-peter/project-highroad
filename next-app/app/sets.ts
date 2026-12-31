@@ -1,11 +1,5 @@
-import {
-  type Lift,
-  type Routine,
-  type StrengthMode,
-  lifts,
-  programs,
-} from "./plans"
-import { type Entry, type Progress, slots, branchesDone } from "./planner"
+import { type Lift, type Routine, type StrengthMode, lifts } from "./plans"
+import type { Entry, Progress, Session } from "./planner"
 
 export type LoggedSet = { reps: number; kg?: number; side?: "Left" | "Right" }
 export type TrainingLog = {
@@ -115,54 +109,24 @@ export function updateSets(
   }
 }
 
+// What was lifted the last time, on any day but the session being shown.
 export function previousSets(
   data: Progress,
-  key: string,
-  slot: number,
   mode: StrengthMode,
-  lift: Lift
+  lift: Lift,
+  shown?: Session
 ) {
-  for (const date of Object.keys(data.weeks).sort().reverse()) {
-    if (date > key) continue
-    const week = data.weeks[date]
-    for (const i of slots(week, "Strength").reverse()) {
-      if (date === key && i >= slot) continue
-      const entry = week.entries[i]
-      const records = entry?.training?.[mode]?.sets[lift]
-      if (entry?.done && entry.mode === mode && records?.length) return records
-    }
-  }
-}
-
-// The date can be in an earlier week. Only offer work on a still-open branch.
-export function resumeStrength(data: Progress) {
-  const level = data.level.Strength
-  const mode = data.strengthMode ?? "Kettlebell"
-  const done = branchesDone(data, "Strength", level)
-  let latest:
-    { date: string; slot: number; name: string; updated: number } | undefined
-  for (const [date, week] of Object.entries(data.weeks)) {
-    slots(week, "Strength").forEach((slot, i) => {
-      const entry = week.entries[slot]
-      const log = entry?.training?.[mode]
-      if (
-        !log ||
-        entry.done ||
-        entry.level !== level ||
-        done[i] ||
-        log.updated <= (latest?.updated ?? 0)
-      )
-        return
-      if (!Object.values(log.sets).some((records) => records.length)) return
-      latest = {
-        date,
-        slot,
-        name: programs[mode][level].sessions[i].name,
-        updated: log.updated,
-      }
-    })
-  }
-  return latest
+  let last: Session | undefined
+  for (const s of data.journal)
+    if (
+      s !== shown &&
+      s.done &&
+      s.mode === mode &&
+      s.training?.[mode]?.sets[lift]?.length &&
+      s.date >= (last?.date ?? "")
+    )
+      last = s
+  return last?.training?.[mode]?.sets[lift]
 }
 
 // Represents effort on the approach to a branch star. Only a confirmed

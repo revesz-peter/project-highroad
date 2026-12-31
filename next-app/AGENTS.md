@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Highroad
 
-A personal strength, yoga and reading planner that looks and feels like Skyrim's skill menu. Next.js App Router, React, plain CSS, Neon Postgres and Neon Auth. One page, no routes.
+A personal strength, yoga and reading log that looks and feels like Skyrim's skill menu. Next.js App Router, React, plain CSS, Neon Postgres and Neon Auth. One page, no routes.
 
 Read before changing the interface:
 
@@ -28,21 +28,22 @@ Read before changing the interface:
 
 ### Where things live
 
-| Path | Holds |
-| --- | --- |
-| `app/page.tsx` | View state, week offset, sky and session navigation, history |
-| `app/hud.tsx` | Header rail, bottom bar, week dialog |
-| `app/sky.tsx`, `app/maps.ts`, `app/sigils.tsx` | Constellations, session stars, star field |
-| `app/practice.tsx`, `app/guided-session.tsx` | Session page and step-by-step player |
-| `app/account.tsx` | Progress loading and saving, account dialog |
-| `app/workout-aids.ts` | Screen wake lock, rest sound and vibration |
-| `app/profile.tsx` | Signed-in profile: character sheet, name, password, download |
-| `app/manifest.ts`, `app/apple-icon.png`, `public/icons` | Home-screen install |
-| `app/use-swipe.ts` | The only swipe implementation |
-| `app/planner.ts`, `app/sets.ts`, `app/timing.ts` | Pure rules. Tested, no React |
-| `app/plans.ts` | Programs, poses and books |
-| `lib/auth/local-http.ts`, `proxy.ts` | Sign-in over plain http on private networks |
-| `lib/progress-schema.ts` | Validation of saved progress |
+| Path                                                    | Holds                                                                      |
+| ------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `app/page.tsx`                                          | View state, sky and session navigation, history                            |
+| `app/hud.tsx`                                           | Header rail, bottom bar                                                    |
+| `app/sky.tsx`, `app/maps.ts`, `app/sigils.tsx`          | Constellations, session stars, star field                                  |
+| `app/practice.tsx`, `app/guided-session.tsx`            | Session page and step-by-step player                                       |
+| `app/account.tsx`                                       | Progress loading and saving, account dialog                                |
+| `app/workout-aids.ts`                                   | Screen wake lock, rest sound and vibration                                 |
+| `app/profile.tsx`                                       | Signed-in profile: character sheet, name, password, download               |
+| `app/calendar.tsx`                                      | Month calendar and suggested week, in the profile and from the header rail |
+| `app/manifest.ts`, `app/apple-icon.png`, `public/icons` | Home-screen install                                                        |
+| `app/use-swipe.ts`                                      | The only swipe implementation                                              |
+| `app/planner.ts`, `app/sets.ts`, `app/timing.ts`        | Pure rules. Tested, no React                                               |
+| `app/plans.ts`                                          | Programs, poses and books                                                  |
+| `lib/auth/local-http.ts`, `proxy.ts`                    | Sign-in over plain http on private networks                                |
+| `lib/progress-schema.ts`                                | Validation of saved progress                                               |
 
 ### Commands
 
@@ -53,6 +54,7 @@ Run test, typecheck and lint after every change. For interface changes, also che
 ### Rules
 
 - Keep saved data readable. A change to `Progress` needs a matching change in `progress-schema.ts` and a migration test.
+- `journal` holds every session with the day it was done. Never tie a skill to a weekday. Saved weeks from v4 and older are converted by `fromWeeks`.
 - Rank changes only through `advanceLevel`. Swipes and arrows never grant credit.
 - Guests must be able to use everything except sync, even when the server is down.
 - `lib/random-uuid.ts` must be imported before `@neon/auth/next`. Without it the app crashes on a phone over http.

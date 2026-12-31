@@ -170,7 +170,6 @@ a {
 footer,
 .overview,
 .back,
-.week-heading,
 .sheet {
   font-family: var(--display);
   font-weight: 420;
@@ -189,8 +188,6 @@ footer,
 .stat,
 footer,
 .back,
-.day,
-.week-heading,
 .actions,
 .link,
 .primary,
@@ -1032,47 +1029,6 @@ dialog::backdrop {
   width: 44px;
   height: 44px;
 }
-.week-heading {
-  justify-content: center;
-  gap: 12px;
-  padding-bottom: 15px;
-  font-size: 23px;
-}
-.week-heading button {
-  display: grid;
-  place-items: center;
-  min-width: 38px;
-  min-height: 38px;
-}
-.day {
-  width: 100%;
-  padding: 11px 6px;
-  gap: 8%;
-  text-align: left;
-  border-top: 1px solid var(--edge);
-  font-size: 20px;
-}
-.day span:first-child {
-  width: 22%;
-  flex-shrink: 0;
-}
-.day small {
-  font-size: 15px;
-  display: block;
-  font-weight: 360;
-  color: #b9c1ce;
-}
-.day svg {
-  margin-left: auto;
-  width: 20px;
-}
-.day:hover,
-.today {
-  background: linear-gradient(90deg, transparent, #ffffff20, transparent);
-}
-.today span:first-child {
-  color: #ffdc94;
-}
 [role="alert"] {
   padding: 6px;
   text-align: center;
@@ -1518,27 +1474,9 @@ dialog {
   .sheet {
     padding: 8px 12px;
   }
-  .week-heading {
-    justify-content: flex-start;
-    font-size: clamp(16px, 5.6vw, 21px);
-    gap: 0;
-    padding: 0 40px 6px 0;
-  }
-  .week-heading button {
-    min-width: 40px;
-    min-height: 44px;
-    white-space: nowrap;
-  }
-  .week-heading button:nth-child(2) {
-    flex: 1;
-  }
   .dismiss {
     right: 4px;
     top: 8px;
-  }
-  .day {
-    padding: 8px 4px;
-    font-size: 18px;
   }
   .tree {
     padding-top: 1.75svh;
@@ -1999,23 +1937,6 @@ dialog {
   gap: 6px;
   min-height: 44px;
   font-size: 15px;
-}
-.day-duration {
-  font:
-    400 14px "Source Sans 3 Variable",
-    sans-serif;
-  color: #efd9b7;
-  white-space: nowrap;
-  margin-left: 12px;
-}
-@media (max-width: 380px) {
-  .day {
-    gap: 4%;
-  }
-  .day-duration {
-    margin-left: 7px;
-    font-size: 13px;
-  }
 }
 
 /* The level menu uses the same silver edges and bright selection as the sky. */
@@ -2715,9 +2636,6 @@ dialog {
   .set-log input {
     min-height: 46px;
   }
-  .day {
-    min-height: 56px;
-  }
   .overview .neighbor .node.locked.anchor .spark {
     scale: 0.88;
   }
@@ -2971,15 +2889,6 @@ footer {
   touch-action: pan-y pinch-zoom;
 }
 
-.week-heading h2 {
-  font: inherit;
-  text-align: center;
-}
-.this-week {
-  display: block;
-  margin: 0 auto 6px;
-  color: #ffe2ae;
-}
 .access .quiet {
   color: #a9b4c1;
 }
@@ -3005,9 +2914,6 @@ footer {
   }
   footer .stat {
     font-size: 17px;
-  }
-  .week-heading h2 {
-    flex: 1;
   }
 }
 @media (max-width: 630px) and (orientation: portrait) {
@@ -3174,7 +3080,7 @@ html {
   color: #ffe2ae;
 }
 
-/* The rail is the only way into the week, so its tap area is taller than it looks. */
+/* The rail opens the calendar, so its tap area is taller than it looks. */
 .rail:after {
   content: "";
   position: absolute;
@@ -3190,4 +3096,180 @@ html {
     justify-content: start;
     padding: 0 0 0 1.9vw;
   }
+}
+
+/* Until the last skill is known: stars only, then the right nebula fades in. */
+.waiting .mist {
+  opacity: 0;
+  transition: none;
+}
+
+/* Month calendar. A finished day is filled with the colors of its skills. */
+.access .calendar-open {
+  width: 100%;
+  margin-top: 8px;
+  justify-content: space-between;
+  border-top: 1px solid var(--edge);
+  font: 420 18px var(--display);
+  color: #ffe2ae;
+}
+.calendar {
+  --strength: #b02a2a;
+  --strength-glow: #ff6a5a;
+  --yoga: #24794a;
+  --yoga-glow: #5fe39a;
+  --books: #4549cf;
+  --books-glow: #8f97ff;
+  font-family: var(--display);
+  touch-action: pan-y pinch-zoom;
+}
+.calendar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* Clears the close button. */
+  margin: -8px 40px 6px 0;
+}
+.access .calendar-heading h2 {
+  margin: 0;
+  font-size: clamp(19px, 6vw, 23px);
+  white-space: nowrap;
+}
+.calendar-heading button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+}
+.access .calendar-heading button:disabled {
+  opacity: 0.25;
+}
+.calendar table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border-top: 1px solid var(--edge);
+}
+.calendar th {
+  padding: 8px 0 2px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.calendar td {
+  height: 43px;
+  padding: 0;
+  text-align: center;
+}
+.access .calendar-day {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  max-width: 100%;
+  height: 42px;
+  min-height: 0;
+  padding: 0;
+  font-size: 15px;
+  color: #b4b9c4;
+}
+.calendar-day::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 26px;
+  height: 26px;
+  margin: auto;
+  rotate: 45deg;
+  border: 1px solid #8d8b8966;
+}
+.access .calendar-day:disabled {
+  opacity: 1;
+  color: #959ba8;
+}
+.calendar-day:disabled::before {
+  border-color: transparent;
+}
+.access .calendar-day.done,
+.access .calendar-day.today {
+  color: white;
+}
+.calendar-day.done::before {
+  background: var(--fill);
+  background-origin: border-box;
+  border-color: var(--glow);
+  box-shadow: 0 0 7px -1px var(--glow);
+}
+/* Today carries the double line of the sheets. */
+.calendar-day.today::before {
+  border-color: var(--silver);
+  outline: 1px solid var(--silver);
+  outline-offset: 2px;
+}
+.access .calendar-day[aria-pressed="true"] {
+  color: #ffe2ae;
+}
+.calendar-day[aria-pressed="true"]::before {
+  border-color: #ffe2ae;
+}
+/* Room for a day with two sessions, so the sheet rarely changes height. */
+.calendar-detail {
+  min-height: 76px;
+  margin-top: 4px;
+  padding: 9px 2px 6px;
+  border-top: 1px solid var(--edge);
+}
+.calendar-detail small {
+  font-size: 14px;
+  color: var(--muted);
+}
+.access .calendar-detail p {
+  margin: 1px 0 0;
+  font: 400 16px var(--display);
+}
+.calendar-key {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 10px 2px 4px;
+  border-top: 1px solid var(--edge);
+  list-style: none;
+  font-size: 16px;
+}
+.calendar i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin: 0 5px 1px 2px;
+  rotate: 45deg;
+  background: var(--strength);
+  border: 1px solid var(--strength-glow);
+}
+.calendar i.Yoga {
+  background: var(--yoga);
+  border-color: var(--yoga-glow);
+}
+.calendar i.Books {
+  background: var(--books);
+  border-color: var(--books-glow);
+}
+.calendar-links {
+  display: flex;
+  justify-content: space-between;
+}
+.rhythm {
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 18px;
+}
+.rhythm li {
+  padding: 9px 4px;
+  border-top: 1px solid var(--edge);
+}
+.rhythm li span {
+  display: inline-block;
+  width: 44%;
+  color: var(--muted);
 }

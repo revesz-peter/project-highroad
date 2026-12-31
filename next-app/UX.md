@@ -2,7 +2,7 @@
 
 ## The loop
 
-1. **Sky.** Opens on today's skill. Swipe to another. The action bar names the next step: Start, Continue, Read, Level up or Take the MAX test.
+1. **Sky.** Opens on the skill last looked at on this device. The skills appear once that is known, so the sky never glides there on its own. Swipe to another. The action bar names the next step: Start, Continue, Read, Level up or Take the MAX test.
 2. **Session.** Three stars are the three sessions of the level. Start the workout or practice.
 3. **Player.** One movement per page. Done & next checks it, Skip and swiping do not. Finish on the last page marks everything done.
 4. **Done.** The session offers the next one. After all three, Level up opens.
@@ -11,7 +11,11 @@ Every screen has one obvious next step. Anything optional sits behind a tap: pro
 
 ### Which session is offered
 
-An unfinished session comes first, then today's, then the earliest open one. Missed days are not listed. This Week shows them.
+Nothing is scheduled. Any skill can be done on any day, several a day, and repeated.
+
+Within a skill, an unfinished session comes first, then the first dark star, then the one left alone the longest. A session counts for the day it is finished. The next day its star starts fresh and shows when it was last done.
+
+The calendar never marks a day as missed. The suggested week is there to read, and nothing links to it or depends on it.
 
 ### During a workout
 
@@ -21,13 +25,13 @@ An unfinished session comes first, then today's, then the earliest open one. Mis
 
 ## Gestures
 
-| Where | Swipe left or right | Other |
-| --- | --- | --- |
-| Sky | Next or previous skill | Tap a star to open its level |
-| Session | Next or previous session of the level | Arrows by the title change level |
-| Player | Next or previous page. Never checks anything | |
-| Exercise photo | Next or previous photo | |
-| Week | Next or previous week | Tap a day to open it |
+| Where          | Swipe left or right                          | Other                            |
+| -------------- | -------------------------------------------- | -------------------------------- |
+| Sky            | Next or previous skill                       | Tap a star to open its level     |
+| Session        | Next or previous session of the level        | Arrows by the title change level |
+| Player         | Next or previous page. Never checks anything |                                  |
+| Exercise photo | Next or previous photo                       |                                  |
+| Calendar       | Next or previous month                       | Tap a day to see what was done   |
 
 - A swipe needs 48px of mostly sideways travel, or 28px for a quick flick. Vertical drags scroll.
 - The outer 20px belongs to the phone's own Back gesture.
@@ -48,12 +52,13 @@ An account is optional and only adds sync.
 - **After a finished session**, guests see one line: the progress lives only in this browser, with a link to create an account. Safari clears a site's storage after 7 days without a visit. Don't suggest the Home Screen as a fix: installed apps on iPhone keep separate storage, so a guest would find it empty.
 - **The button at the top right** says Sign in or Profile. An alert icon replaces it only when saving fails.
 - **Profile** reads like a character sheet: name, level, sessions, books, the three skills and the best MAX results. Name, password, download and sign out are links below. A password change signs out other devices once their cached session ends.
+- **Calendar** opens from the top bar for everyone, and from the profile. One month at a time, by swipe or arrows. A day is filled with the color of each skill done on it. Today has a double line. It stops at the current month and at the first month with a finished session.
 - **Not available**: Neon Auth can't change an email address, and its delete-account endpoint answers 404. Deleting an account needs its own server route.
 - **Server unreachable**: guests carry on. Someone signed in sees a reload message, so guest data is never mistaken for theirs.
 
 ## Wording
 
 - Say what a button does: "Start Push", not "Monday · Push".
-- "Level" is rank, "session" is one day, "week" is the calendar. Don't mix them.
+- "Level" is rank, "session" is one workout, practice or reading. Don't mix them. Avoid "missed", "scheduled" and "this week".
 - Errors say what happened and what to do next.
 - Say why something is locked and what opens it.

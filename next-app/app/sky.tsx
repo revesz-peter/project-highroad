@@ -4,9 +4,8 @@ import { Check, LockKeyhole } from "lucide-react"
 import { levels, programs, type Path } from "./plans"
 import {
   branchesDone,
-  slots,
+  sessionFor,
   workoutEntry,
-  type Week,
   groupStart,
   unlocked,
   type Progress,
@@ -171,7 +170,6 @@ export function BranchTree({
   level,
   branch,
   data,
-  week,
   choose,
   onReady,
 }: {
@@ -179,7 +177,6 @@ export function BranchTree({
   path: Path
   level: number
   branch: number
-  week: Week
   data: Progress
   choose: (n: number) => void
 }) {
@@ -189,9 +186,9 @@ export function BranchTree({
   const mode = data.strengthMode ?? "Kettlebell"
   const partial = books
     ? []
-    : slots(week, path).map((slot, i) => {
-        const entry = week.entries[slot]
-        if (!entry || entry.done || entry.level !== level || done[i]) return 0
+    : [0, 1, 2].map((i) => {
+        const entry = sessionFor(data, path, i, level, "")
+        if (!entry || done[i]) return 0
         return path === "Yoga"
           ? approach(levels.Yoga[level].sessions[i], entry, mode)
           : approach(

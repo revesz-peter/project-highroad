@@ -1,6 +1,13 @@
 import { z } from "zod"
-import { lifts, type Lift, levels, paths, strengthModes } from "../app/plans"
-import { groupStart, slots, testExercises, validTest } from "../app/planner"
+import {
+  lifts,
+  type Lift,
+  type Path,
+  levels,
+  paths,
+  strengthModes,
+} from "../app/plans"
+import { groupStart, testExercises, validTest } from "../app/planner"
 
 const rank = z
   .number()
@@ -46,6 +53,12 @@ const entry = z.strictObject({
   checked: checks,
   note: z.string().max(8000),
 })
+const session = z.strictObject({
+  ...entry.shape,
+  path: z.enum(paths),
+  branch: z.number().int().min(0).max(2),
+  date: z.iso.date(),
+})
 const week = z.strictObject({
   order,
   entries: z.record(z.string().regex(/^[0-6]$/), entry),
@@ -60,53 +73,64 @@ const test = z
     practice: z.boolean().optional(),
   })
   .refine(validTest)
+const shared = {
+  level: z.strictObject({ Strength: rank, Yoga: rank, Books: rank }),
+  strengthMode: mode.optional(),
+  maxTests: z
+    .array(test)
+    .max(levels.Strength.length / 3)
+    .optional(),
+  read: z.array(rank).max(levels.Books.length),
+  finished: z.boolean(),
+}
+type Shared = z.infer<z.ZodObject<typeof shared>>
+function consistent(data: Shared) {
+  const tests = data.maxTests ?? []
+  const count = data.read.length
+  return (
+    new Set(tests.map((t) => t.level)).size === tests.length &&
+    tests.every((t) => t.level <= data.level.Strength) &&
+    new Set(data.read).size === count &&
+    data.finished === (count === levels.Books.length) &&
+    data.level.Books === Math.min(count, levels.Books.length - 1) &&
+    data.read.every((i) => groupStart(i) <= groupStart(count - 1))
+  )
+}
+function reached(data: Shared, path: Path, level: number) {
+  return path === "Books"
+    ? groupStart(level) <= groupStart(data.level.Books)
+    : level <= data.level[path]
+}
 const progress = z
+  .strictObject({ ...shared, journal: z.array(session) })
+  .refine(
+    (data) =>
+      consistent(data) &&
+      data.journal.every(
+        (s) =>
+          reached(data, s.path, s.level) &&
+          (s.path !== "Books" || s.branch === s.level % 3)
+      )
+  )
+// A tab opened before the journal still saves dated weeks. They are converted
+// the next time they load.
+const weekly = z
   .strictObject({
-    level: z.strictObject({ Strength: rank, Yoga: rank, Books: rank }),
+    ...shared,
     schedule: order,
-    strengthMode: mode.optional(),
-    maxTests: z
-      .array(test)
-      .max(levels.Strength.length / 3)
-      .optional(),
-    read: z.array(rank).max(levels.Books.length),
-    finished: z.boolean(),
     weeks: z.record(z.iso.date(), week),
   })
-  .refine((data) => {
-    const tests = data.maxTests ?? []
-    if (
-      new Set(tests.map((t) => t.level)).size !== tests.length ||
-      tests.some((t) => t.level > data.level.Strength)
-    )
-      return false
-    const count = data.read.length
-    if (
-      new Set(data.read).size !== count ||
-      data.finished !== (count === levels.Books.length) ||
-      data.level.Books !== Math.min(count, levels.Books.length - 1)
-    )
-      return false
-    if (data.read.some((i) => groupStart(i) > groupStart(count - 1)))
-      return false
-    for (const w of Object.values(data.weeks)) {
-      for (const path of paths) {
-        for (const slot of slots(w, path)) {
-          const e = w.entries[slot]
-          if (
-            e &&
-            (path === "Books"
-              ? groupStart(e.level) > groupStart(data.level.Books)
-              : e.level > data.level[path])
-          )
-            return false
-        }
-      }
-    }
-    return true
-  })
+  .refine(
+    (data) =>
+      consistent(data) &&
+      Object.values(data.weeks).every((w) =>
+        Object.entries(w.entries).every(([slot, e]) =>
+          reached(data, w.order[+slot], e.level)
+        )
+      )
+  )
 export const updateSchema = z.strictObject({
   account: z.uuid(),
   revision: z.number().int().nonnegative(),
-  progress,
+  progress: z.union([progress, weekly]),
 })

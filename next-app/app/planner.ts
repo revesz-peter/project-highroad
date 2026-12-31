@@ -1,7 +1,6 @@
 import type { TrainingLog } from "./sets"
 import {
   type Path,
-  pattern,
   levels,
   programs,
   originalBell,
@@ -18,7 +17,9 @@ export type Entry = {
   bellVersion?: 2
   otherChecks?: Partial<Record<StrengthMode, number[]>>
 }
-export type Week = { order: Path[]; entries: Record<number, Entry> }
+// One finished or started session. The date is the day it was done, or last
+// touched while unfinished. Nothing is planned ahead.
+export type Session = Entry & { path: Path; branch: number; date: string }
 export const testExercises = [
   "Push-ups",
   "Pull-ups",
@@ -40,20 +41,83 @@ export type Progress = {
   level: Record<Path, number>
   read: number[]
   finished: boolean
-  weeks: Record<string, Week>
-  schedule: Path[]
+  journal: Session[]
 }
 export const initial: Progress = {
   level: { Strength: 0, Yoga: 0, Books: 0 },
-  weeks: {},
-  schedule: pattern,
+  journal: [],
   read: [],
   finished: false,
 }
-export const storageKey = "highroad.v4"
+export const storageKey = "highroad.v5"
 
-// Previously finished shelves become the first open group in an expanded catalog.
-export function normalizeProgress(data: Progress): Progress {
+// Up to v4, sessions lived in dated weeks with a fixed skill per weekday.
+type Weeks = Record<string, { order: Path[]; entries: Record<string, Entry> }>
+export type WeeklyProgress = Omit<Progress, "journal"> & {
+  weeks: Weeks
+  schedule: Path[]
+}
+
+function touched(entry: Entry) {
+  return Math.max(
+    0,
+    ...Object.values(entry.training ?? {}).map((log) => log.updated)
+  )
+}
+function started(entry: Entry) {
+  return !!(
+    entry.checked.length ||
+    entry.training ||
+    entry.note ||
+    Object.values(entry.otherChecks ?? {}).some((checks) => checks.length)
+  )
+}
+
+// Finished sessions keep the day their sets were logged, or else their planned
+// day. Work done ahead of its planned day must not land in the future.
+export function fromWeeks(
+  weeks: Weeks,
+  level: Progress["level"],
+  today = dateKey(new Date())
+) {
+  const journal: Session[] = []
+  const drafts = new Map<string, Session>()
+  for (const key of Object.keys(weeks).sort()) {
+    const { order, entries } = weeks[key]
+    for (const [slot, entry] of Object.entries(entries)) {
+      const path = order[+slot]
+      const branch =
+        path === "Books"
+          ? entry.level % 3
+          : order.slice(0, +slot).filter((p) => p === path).length
+      const time = touched(entry)
+      const planned = dateKey(shift(new Date(key + "T12:00:00"), +slot))
+      const date = time ? dateKey(new Date(time)) : planned
+      const session = {
+        ...entry,
+        path,
+        branch,
+        date: date > today ? today : date,
+      }
+      if (entry.done) journal.push(session)
+      else if (started(entry) && entry.level === level[path]) {
+        const other = drafts.get(path + branch)
+        if (!other || touched(other) <= time) drafts.set(path + branch, session)
+      }
+    }
+  }
+  return [...journal, ...drafts.values()]
+}
+
+// Reads any stored version. Previously finished shelves become the first open
+// group in an expanded catalog.
+export function normalizeProgress(saved: Progress | WeeklyProgress): Progress {
+  let data: Progress
+  if ("weeks" in saved) {
+    const { weeks, schedule, ...rest } = saved
+    void schedule
+    data = { ...rest, journal: fromWeeks(weeks, rest.level) }
+  } else data = saved
   if (!data.finished || data.read.length >= levels.Books.length) return data
   return {
     ...data,
@@ -64,52 +128,43 @@ export function normalizeProgress(data: Progress): Progress {
 
 // Import only training data from the original profile-based app.
 export function readProgress(storage: Pick<Storage, "getItem">): Progress {
-  const saved = storage.getItem(storageKey)
+  const saved = storage.getItem(storageKey) ?? storage.getItem("highroad.v4")
   if (saved) return normalizeProgress(JSON.parse(saved))
   const v3 = storage.getItem("highroad.v3")
   const previous = v3 ?? storage.getItem("highroad.v2")
   const old = previous ?? storage.getItem("highroad.v1")
   if (!old) return initial
   const prior = JSON.parse(old)
-  const convert = (order: string[]) =>
-    order.map((p) => (p === "Reading" ? "Books" : (p as Path)))
-  const weeks: Progress["weeks"] = {}
-  for (const [key, week] of Object.entries(
-    prior.weeks as Record<string, Week>
-  )) {
-    const entries: Week["entries"] = {}
+  const weeks: Weeks = {}
+  for (const [key, week] of Object.entries(prior.weeks as Weeks)) {
+    const entries: Weeks[string]["entries"] = {}
     for (const [index, entry] of Object.entries(week.entries)) {
       // Exercise lists changed. Old checkbox positions no longer identify a movement.
-      entries[+index] = { ...entry, checked: [] }
+      entries[index] = { ...entry, checked: [] }
     }
-    weeks[key] = { order: convert(week.order), entries }
+    weeks[key] = {
+      order: (week.order as string[]).map((p) =>
+        p === "Reading" ? "Books" : (p as Path)
+      ),
+      entries,
+    }
   }
   const count =
     (prior.level.Books ?? prior.level.Reading) + Number(!!prior.finished)
+  const level = {
+    Strength: prior.level.Strength,
+    Yoga: prior.level.Yoga,
+    Books: Math.min(count, levels.Books.length - 1),
+  }
   return {
     read: Array.from({ length: count }, (_, i) => i),
-    weeks,
-    schedule: convert(prior.schedule),
-    level: {
-      Strength: prior.level.Strength,
-      Yoga: prior.level.Yoga,
-      Books: Math.min(count, levels.Books.length - 1),
-    },
+    journal: fromWeeks(weeks, level),
+    level,
     finished: count >= levels.Books.length,
   }
 }
-export function slots(week: Week, path: Path) {
-  return week.order.flatMap((p, i) => (p === path ? [i] : []))
-}
-// Completed dates retain their original level. Unfinished dates follow advancement.
-export function scheduledLevel(data: Progress, week: Week, slot: number) {
-  const entry = week.entries[slot]
-  if (entry?.done) return entry.level
-  const path = week.order[slot]
-  return path === "Books" ? currentBook(data) : data.level[path]
-}
 // Saved strength sessions without a mode predate the selector and used Mixed.
-// Pin completed workouts to their original plan. Open dates use the preference.
+// Pin completed workouts to their original plan. Open ones use the preference.
 export function workoutMode(
   saved: Entry | undefined,
   level: number,
@@ -168,28 +223,17 @@ export function workoutEntry(
   delete otherChecks[mode]
   return { ...saved, mode, checked, otherChecks }
 }
-export function sessionAt(
-  week: Week,
-  slot: number,
+// The routine behind a session. Books have none.
+export function planFor(
+  path: Path,
+  branch: number,
   level: number,
   mode?: StrengthMode
 ) {
-  const path = week.order[slot]
   if (path === "Books") return null
-  const saved = week.entries[slot]
-  const program = workoutMode(saved, level, mode)
-  const legacy =
-    program === "Kettlebell" &&
-    saved?.done &&
-    saved.level === level &&
-    !saved.bellVersion
   const plan =
-    path === "Strength"
-      ? legacy
-        ? originalBell
-        : programs[program]
-      : levels.Yoga
-  return plan[level].sessions[slots(week, path).indexOf(slot)]
+    path === "Strength" ? programs[mode ?? "Kettlebell"] : levels.Yoga
+  return plan[level].sessions[branch]
 }
 export function dateKey(d: Date) {
   return [
@@ -201,40 +245,68 @@ export function dateKey(d: Date) {
 export function shift(date: Date, n: number) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + n, 12)
 }
-export function monday(date: Date) {
-  return shift(date, -((date.getDay() + 6) % 7))
-}
 export function dateText(d: Date) {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric" })
 }
-export function range(date: Date) {
-  return dateText(date) + " – " + dateText(shift(date, 6))
-}
-export function getWeek(data: Progress, key: string): Week {
-  return data.weeks[key] ?? { order: data.schedule, entries: {} }
-}
-export function saveEntry(
+
+// What a star shows today: the session finished today, or else the open one.
+// Finished on an earlier day, it starts fresh and can be repeated.
+export function sessionFor(
   data: Progress,
-  key: string,
-  slot: number,
+  path: Path,
+  branch: number,
+  level: number,
+  today: string
+) {
+  const same = data.journal.filter(
+    (s) => s.path === path && s.branch === branch && s.level === level
+  )
+  return (
+    same.find((s) => s.done && s.date === today) ?? same.find((s) => !s.done)
+  )
+}
+// Replaces the open or same-day record of this star. Earlier days never change.
+export function saveSession(
+  data: Progress,
+  path: Path,
+  branch: number,
+  date: string,
   entry: Entry
 ): Progress {
-  const week = getWeek(data, key)
-  const path = week.order[slot]
+  const { level } = entry
   if (
-    !unlocked(data, path, entry.level) ||
-    (path !== "Books" && entry.level !== data.level[path])
+    !unlocked(data, path, level) ||
+    (path === "Books" ? level % 3 !== branch : level !== data.level[path])
   )
     return data
-  if (week.entries[slot]?.done && week.entries[slot].level !== entry.level)
-    return data
-  return {
-    ...data,
-    weeks: {
-      ...data.weeks,
-      [key]: { ...week, entries: { ...week.entries, [slot]: entry } },
-    },
-  }
+  const journal = data.journal.filter(
+    (s) =>
+      s.path !== path ||
+      s.branch !== branch ||
+      s.level !== level ||
+      (s.done && s.date !== date)
+  )
+  if (entry.done || started(entry))
+    journal.push({ ...entry, path, branch, date })
+  return { ...data, journal }
+}
+export function lastDone(
+  data: Progress,
+  path: Path,
+  branch: number,
+  level: number
+) {
+  return data.journal.reduce<string | undefined>(
+    (last, s) =>
+      s.done &&
+      s.path === path &&
+      s.branch === branch &&
+      s.level === level &&
+      s.date > (last ?? "")
+        ? s.date
+        : last,
+    undefined
+  )
 }
 
 // Book stars come in groups of three. Rank counts finished books while
@@ -253,17 +325,18 @@ export function unlocked(data: Progress, path: Path, index: number) {
   )
 }
 export function currentBook(data: Progress) {
-  // Resume the most recently logged unfinished choice, even across weeks.
-  for (const key of Object.keys(data.weeks).sort().reverse()) {
-    const week = data.weeks[key]
-    const entry = week.entries[week.order.indexOf("Books")]
+  // Resume the most recently logged unfinished book.
+  let last: Session | undefined
+  for (const s of data.journal)
     if (
-      entry?.done &&
-      !data.read.includes(entry.level) &&
-      unlocked(data, "Books", entry.level)
+      s.path === "Books" &&
+      s.done &&
+      !data.read.includes(s.level) &&
+      unlocked(data, "Books", s.level) &&
+      s.date >= (last?.date ?? "")
     )
-      return entry.level
-  }
+      last = s
+  if (last) return last.level
   const next = levels.Books.findIndex((_, i) => !data.read.includes(i))
   return next < 0 ? levels.Books.length - 1 : next
 }
@@ -271,15 +344,13 @@ export function branchesDone(data: Progress, path: Path, level: number) {
   if (path === "Books")
     return [0, 1, 2].map((n) => data.read.includes(groupStart(level) + n))
   if (level < data.level[path]) return [true, true, true]
-  // A missed day can be made up in a later week. Repeats only light one star.
-  const done = [false, false, false]
-  for (const week of Object.values(data.weeks)) {
-    slots(week, path).forEach((slot, i) => {
-      const entry = week.entries[slot]
-      if (entry?.done && entry.level === level) done[i] = true
-    })
-  }
-  return done
+  // Repeats only light one star.
+  return [0, 1, 2].map((branch) =>
+    data.journal.some(
+      (s) =>
+        s.done && s.path === path && s.level === level && s.branch === branch
+    )
+  )
 }
 export function milestone(level: number) {
   return (
@@ -348,11 +419,34 @@ export function characterLevel(data: Progress) {
 }
 
 export function sessionsDone(data: Progress) {
-  return Object.values(data.weeks).reduce(
-    (sum, week) =>
-      sum + Object.values(week.entries).filter((entry) => entry.done).length,
-    0
-  )
+  return data.journal.filter((s) => s.done).length
+}
+
+// Every date of a month with the sessions finished on it. Months count from
+// year 0, so 2026-12 is 2026 * 12 + 11.
+export function monthDays(data: Progress, month: number) {
+  const year = Math.floor(month / 12)
+  const length = new Date(year, (month % 12) + 1, 0).getDate()
+  return Array.from({ length }, (_, i) => {
+    const date = new Date(year, month % 12, i + 1, 12)
+    const key = dateKey(date)
+    return {
+      date,
+      key,
+      sessions: data.journal.filter((s) => s.done && s.date === key),
+    }
+  })
+}
+
+// The month of the earliest finished session, or undefined.
+export function firstMonth(data: Progress) {
+  const first = data.journal
+    .filter((s) => s.done)
+    .map((s) => s.date)
+    .sort()[0]
+  if (!first) return
+  const [year, month] = first.split("-").map(Number)
+  return year * 12 + month - 1
 }
 
 // One line per exercise: the heaviest weight, then the most reps.
@@ -367,61 +461,37 @@ export function bestTests(data: Progress) {
   return [...best.values()]
 }
 
-// The weekday as a slot. Monday is 0.
-export function weekday(date: Date) {
-  return (date.getDay() + 6) % 7
-}
-
-// Work in progress comes first, then today's session, then the earliest open one.
-export function firstSlot(
-  data: Progress,
-  week: Week,
-  path: Path,
-  today?: number
-) {
-  const indices = slots(week, path)
-  const done = branchesDone(data, path, data.level[path])
-  if (path === "Strength") {
-    const mode = data.strengthMode ?? "Kettlebell"
-    const active = indices
-      .filter((i, n) => {
-        const e = week.entries[i]
-        return (
-          !done[n] &&
-          e &&
-          !e.done &&
-          e.level === data.level.Strength &&
-          (e.training?.[mode] || (e.mode === mode && e.checked.length))
-        )
-      })
-      .sort(
-        (a, b) =>
-          (week.entries[b].training?.[mode]?.updated ?? 0) -
-          (week.entries[a].training?.[mode]?.updated ?? 0)
+// The session on offer: work in progress first, then the first dark star, then
+// the one left alone the longest.
+export function nextBranch(data: Progress, path: Path) {
+  if (path === "Books") return { branch: currentBook(data) % 3, resumed: false }
+  const level = data.level[path]
+  const mode = data.strengthMode ?? "Kettlebell"
+  const done = branchesDone(data, path, level)
+  const open = data.journal
+    .filter((s) => {
+      if (s.done || s.path !== path || s.level !== level || done[s.branch])
+        return false
+      if (path === "Yoga") return s.checked.length > 0
+      const sets = Object.values(s.training?.[mode]?.sets ?? {})
+      return (
+        sets.some((records) => records.length) ||
+        ((s.mode ?? "Mixed") === mode && s.checked.length > 0)
       )
-    if (active.length) return active[0]
-  }
-  if (
-    today !== undefined &&
-    week.order[today] === path &&
-    !week.entries[today]?.done &&
-    !done[indices.indexOf(today)]
-  )
-    return today
-  return (
-    indices.find((i, n) => !done[n] && !week.entries[i]?.done) ??
-    indices.find((i) => !week.entries[i]?.done) ??
-    indices[0]
-  )
+    })
+    .sort((a, b) => b.date.localeCompare(a.date) || touched(b) - touched(a))[0]
+  if (open) return { branch: open.branch, resumed: true }
+  const dark = done.indexOf(false)
+  if (dark >= 0) return { branch: dark, resumed: false }
+  const dates = done.map((_, i) => lastDone(data, path, i, level) ?? "")
+  return { branch: dates.indexOf([...dates].sort()[0]), resumed: false }
 }
 export function advanceLevel(
   data: Progress,
-  key: string,
-  slot: number,
+  path: Path,
+  date: string,
   level?: number
 ): Progress {
-  const week = getWeek(data, key)
-  const path = week.order[slot]
   const current = data.level[path]
   if (path === "Books") {
     const book = level ?? currentBook(data)
@@ -441,13 +511,14 @@ export function advanceLevel(
         Books: Math.min(read.length, levels.Books.length - 1),
       },
     }
-    return week.entries[slot]?.done
+    // Finishing a book counts as reading that day.
+    return sessionFor(data, path, book % 3, book, date)?.done
       ? result
-      : saveEntry(result, key, slot, {
+      : saveSession(result, path, book % 3, date, {
           level: book,
           done: true,
           checked: [],
-          note: week.entries[slot]?.note ?? "",
+          note: "",
         })
   }
   if (

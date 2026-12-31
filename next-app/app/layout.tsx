@@ -17,7 +17,8 @@ export const metadata: Metadata = {
     title: "Highroad",
     statusBarStyle: "black-translucent",
   },
-  description: "A personal weekly planner for strength, yoga and books.",
+  description:
+    "A personal log for strength, yoga and books. Any skill, any day.",
 }
 
 export default function RootLayout({

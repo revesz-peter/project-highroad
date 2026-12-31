@@ -36,10 +36,8 @@ import {
   lifts,
   handlingDrills,
   alternatives,
-  days,
   levels,
   programs,
-  originalBell,
   modeDescriptions,
   difficulty,
   type Path,
@@ -47,20 +45,19 @@ import {
 import {
   type Progress,
   type Entry,
-  getWeek,
-  saveEntry,
+  sessionFor,
+  saveSession,
+  lastDone,
   advanceLevel,
-  shift,
   dateText,
-  slots,
-  sessionAt,
+  planFor,
   workoutEntry,
   workoutMode,
   branchesDone,
   unlocked,
   groupStart,
   currentBook,
-  firstSlot,
+  nextBranch,
   milestone,
   needsTest,
   levelStep,
@@ -71,40 +68,35 @@ type Props = {
   keep?: () => void
   confirmation: RefObject<HTMLDialogElement | null>
   path: Path
-  weekKey: string
-  start: Date
-  slot: number
+  // Which of the three stars, and the day anything saved here belongs to.
+  branch: number
+  today: string
   level: number
   data: Progress
   save: (data: Progress) => void
-  open: (index: number, level?: number, updated?: Progress) => void
-  nextWeek: (updated?: Progress) => void
+  open: (level: number, branch?: number, updated?: Progress) => void
 }
 
 export function PracticeView({
   path,
-  weekKey,
-  start,
-  slot,
+  branch,
+  today,
   level,
   data,
   save,
   keep,
   open,
-  nextWeek,
   confirmation: confirm,
 }: Props) {
   const current = data.level[path]
-  const week = getWeek(data, weekKey)
   const reading = path === "Books"
-  const saved = week.entries[slot]
+  const saved = sessionFor(data, path, branch, level, today)
   const preference = data.strengthMode ?? "Kettlebell"
   const mode = workoutMode(saved, level, preference)
-  const indices = slots(week, path)
   const entry: Entry =
-    path === "Strength" && !(saved?.done && saved.level !== level)
-      ? workoutEntry(saved, level, mode, indices.indexOf(slot))
-      : saved && (saved.done || saved.level === level)
+    path === "Strength"
+      ? workoutEntry(saved, level, mode, branch)
+      : saved
         ? saved
         : {
             level,
@@ -124,31 +116,21 @@ export function PracticeView({
   }, [peek])
   const programsDialog = useRef<HTMLDialogElement>(null)
   const [showLock, setShowLock] = useState(false)
-  const legacy =
-    saved?.done &&
-    saved.level === level &&
-    mode === "Kettlebell" &&
-    !saved.bellVersion
-  const items =
-    path === "Strength"
-      ? legacy
-        ? originalBell
-        : programs[mode]
-      : levels[path]
+  const items = path === "Strength" ? programs[mode] : levels[path]
   const last = current === items.length - 1
   const done = branchesDone(data, path, level)
   const records = useRef<HTMLDialogElement>(null)
   const due = needsTest(data, path, level)
   const testReady = done.every(Boolean) && due
   const ready = done.every(Boolean) && !due
-  const plan = sessionAt(week, slot, level, mode)
+  const plan = planFor(path, branch, level, mode)
   const book = books[level]
   const past = reading
     ? groupStart(level) < groupStart(current)
     : level < current
-  const booked = !!week.entries[slot]?.done && entry.level !== level
-  const preview = past || booked
-  const log = entry.level === level ? entry.training?.[mode] : undefined
+  const preview = past
+  const log = entry.training?.[mode]
+  const before = lastDone(data, path, branch, level)
   const [expanded, setExpanded] = useState<number | null>(() => {
     if (!plan || entry.done || preview || !log?.active) return null
     const index = plan.moves.findIndex(
@@ -158,12 +140,10 @@ export function PracticeView({
     return index
   })
   const read = data.read.includes(level)
-  const nextSlot = firstSlot(data, week, path)
-  const branch = reading ? level % 3 : indices.indexOf(slot)
-  // Offer the next open session once this one is logged.
+  // Offer another open star once this one is logged.
   const upNext =
     !reading && entry.done && !past && !done.every(Boolean)
-      ? indices.find((i, n) => !done[n] && !week.entries[i]?.done)
+      ? nextBranch(data, path).branch
       : undefined
   const previous = levelStep(data, path, level, -1)
   const forward = levelStep(data, path, level, 1)
@@ -206,32 +186,29 @@ export function PracticeView({
     return () => window.removeEventListener("keydown", navigate)
   }, [])
 
+  function store(next: Entry) {
+    save(saveSession(data, path, branch, today, { ...next, level }))
+  }
   function complete() {
-    save(
-      saveEntry(data, weekKey, slot, {
-        ...entry,
-        level,
-        done: !entry.done,
-        checked:
-          entry.done || !plan
-            ? []
-            : Array.from(
-                { length: plan.moves.length + Number(!!plan.handling) },
-                (_, i) => i
-              ),
-      })
-    )
+    store({
+      ...entry,
+      done: !entry.done,
+      checked:
+        entry.done || !plan
+          ? []
+          : Array.from(
+              { length: plan.moves.length + Number(!!plan.handling) },
+              (_, i) => i
+            ),
+    })
   }
   function toggleMove(i: number) {
-    save(
-      saveEntry(data, weekKey, slot, {
-        ...entry,
-        level,
-        checked: entry.checked.includes(i)
-          ? entry.checked.filter((n) => n !== i)
-          : [...entry.checked, i],
-      })
-    )
+    store({
+      ...entry,
+      checked: entry.checked.includes(i)
+        ? entry.checked.filter((n) => n !== i)
+        : [...entry.checked, i],
+    })
   }
   const rest =
     plan && path === "Strength" && !preview && !entry.done ? (
@@ -240,20 +217,18 @@ export function PracticeView({
         circuit={!!plan.rounds}
         end={log?.restUntil ?? 0}
         setEnd={(restUntil) =>
-          save(
-            saveEntry(data, weekKey, slot, {
-              ...entry,
-              training: {
-                ...entry.training,
-                [mode]: {
-                  sets: {},
-                  ...log,
-                  restUntil,
-                  updated: Date.now(),
-                },
+          store({
+            ...entry,
+            training: {
+              ...entry.training,
+              [mode]: {
+                sets: {},
+                ...log,
+                restUntil,
+                updated: Date.now(),
               },
-            })
-          )
+            },
+          })
         }
       />
     ) : null
@@ -271,17 +246,10 @@ export function PracticeView({
             index={i}
             records={records}
             disabled={preview || entry.done}
-            last={previousSets(data, weekKey, slot, mode, demo.lift)}
+            last={previousSets(data, mode, demo.lift, saved)}
             onChange={(sets) => {
               armChime()
-              save(
-                saveEntry(
-                  data,
-                  weekKey,
-                  slot,
-                  updateSets(entry, mode, plan, i, sets, Date.now())
-                )
-              )
+              store(updateSets(entry, mode, plan, i, sets, Date.now()))
             }}
           />
         )}
@@ -316,26 +284,14 @@ export function PracticeView({
     )
   }
   function advance() {
-    const next = advanceLevel(data, weekKey, slot, level)
+    const next = advanceLevel(data, path, today, level)
     save(next)
     confirm.current?.close()
-    if (
-      !reading &&
-      next.level[path] !== current &&
-      indices.every((i) => week.entries[i]?.done)
-    ) {
-      nextWeek(next)
-      return
-    }
-    open(
-      firstSlot(next, week, path),
-      reading ? currentBook(next) : next.level[path],
-      next
-    )
+    open(reading ? currentBook(next) : next.level[path], undefined, next)
   }
   function showLevel(index: number) {
     library.current?.close()
-    open(slot, index)
+    open(index, branch)
     window.scrollTo(0, 0)
   }
   return (
@@ -507,14 +463,12 @@ export function PracticeView({
                 {preference}
                 <ChevronDown size={13} />
               </button>
-              {!legacy && (
-                <SessionHeading
-                  key={mode}
-                  plan={plan}
-                  level={level}
-                  mode={mode}
-                />
-              )}
+              <SessionHeading
+                key={mode}
+                plan={plan}
+                level={level}
+                mode={mode}
+              />
             </div>
             <dialog
               ref={programsDialog}
@@ -546,11 +500,9 @@ export function PracticeView({
                 <p>{modeDescriptions[preference]} Your level stays the same.</p>
               </div>
             </dialog>
-            {legacy || mode !== preference ? (
+            {mode !== preference ? (
               <p className="program-caption">
-                Logged with {mode}
-                {legacy ? " · Original routine" : ""}. Changes apply to open
-                sessions.
+                Logged with {mode}. Changes apply to open sessions.
               </p>
             ) : null}
           </>
@@ -558,9 +510,13 @@ export function PracticeView({
         <div className="session-line">
           <h3>
             {reading ? "Reading" : levels[path][level].sessions[branch].name}{" "}
-            <small>
-              {days[slot].slice(0, 3)}, {dateText(shift(start, slot))}
-            </small>
+            {before && (
+              <small>
+                {before === today
+                  ? "Done today"
+                  : "Last done " + dateText(new Date(before + "T12:00:00"))}
+              </small>
+            )}
           </h3>
           <span className="pips" aria-hidden>
             {done.map((ok, i) => (
@@ -680,8 +636,8 @@ export function PracticeView({
                   instructor about unfamiliar movements.
                 </p>
                 <p>
-                  Repeat the week until your breathing stays easy and you can
-                  transition with control. Keep the Yin day gentle at every
+                  Repeat the level until your breathing stays easy and you can
+                  transition with control. Keep the Yin session gentle at every
                   level.
                 </p>
                 <p>
@@ -708,60 +664,45 @@ export function PracticeView({
               )}
             </p>
             <p>
-              Read for 30 minutes at your own pace. Stay on this level for as
-              many weeks as you need.
+              Read for 30 minutes at your own pace. Take as many sessions as you
+              need.
             </p>
             <p className="prompt">{book.prompt}</p>
           </>
         )}
         {entry.note && !preview && <p>{entry.note}</p>}
-        {!past && booked && (
-          <p>
-            {reading
-              ? "This week’s reading session is logged. You can still finish this book."
-              : "This date is already logged at level " +
-                (entry.level + 1) +
-                "."}
-          </p>
-        )}
         <div className="actions">
           {past ? (
             <button
               className="link"
-              onClick={() =>
-                open(nextSlot, reading ? currentBook(data) : current)
-              }
+              onClick={() => open(reading ? currentBook(data) : current)}
             >
               Back to current {reading ? "set" : "level"}
             </button>
           ) : (
             <>
-              {!booked &&
-                (entry.done ? (
-                  <>
-                    <span className="saved">
-                      <Check size={17} /> Session complete
-                    </span>
-                    <button className="link" onClick={complete}>
-                      Undo
-                    </button>
-                  </>
-                ) : (
-                  <button className="primary" onClick={complete}>
-                    <Check size={16} />
-                    {reading ? "Log reading session" : "Mark as done"}
+              {entry.done ? (
+                <>
+                  <span className="saved">
+                    <Check size={17} /> Session complete
+                  </span>
+                  <button className="link" onClick={complete}>
+                    Undo
                   </button>
-                ))}
-              {!reading && upNext !== undefined && (
-                <button className="link advance" onClick={() => open(upNext)}>
-                  Next:{" "}
-                  {levels[path][level].sessions[indices.indexOf(upNext)].name}
-                  <ChevronRight size={16} aria-hidden />
+                </>
+              ) : (
+                <button className="primary" onClick={complete}>
+                  <Check size={16} />
+                  {reading ? "Log reading session" : "Mark as done"}
                 </button>
               )}
-              {booked && !reading && (
-                <button className="link" onClick={() => nextWeek()}>
-                  Next week <ChevronRight size={16} />
+              {!reading && upNext !== undefined && (
+                <button
+                  className="link advance"
+                  onClick={() => open(level, upNext)}
+                >
+                  Next: {levels[path][level].sessions[upNext].name}
+                  <ChevronRight size={16} aria-hidden />
                 </button>
               )}
               {(reading ? !read : testReady || (ready && !last)) && (

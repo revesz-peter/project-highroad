@@ -4,15 +4,15 @@ Highroad follows Skyrim's skill menu. When a new idea and the Skyrim look disagr
 
 ## Fixed parts
 
-| Skyrim | Highroad |
-| --- | --- |
-| Name · Level · Race rail with knotwork ends | Week · Level with gauge · Sessions. Always three parts. Tapping it opens the week. On wide screens the parts start at 3%, 36% and 80% of the bar, as in the game |
-| Rail with knotwork ends, smaller | The main action, such as "Start Push" |
-| Constellation with a glowing figure, neighbors at the sides | Sword, lotus and book |
-| SKILL 33 above a tapered bar | STRENGTH 1 above a tapered bar |
-| Two lines of prose about the skill | One description per skill |
-| Magicka, Health and Stamina gauges | Books, Strength and Yoga sessions this week |
-| Nebula, warm or cold by skill | `ember` for Strength, `frost` for Yoga and Books. AVIF, with WebP for older browsers |
+| Skyrim                                                      | Highroad                                                                                                                                                                       |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Name · Level · Race rail with knotwork ends                 | Today · Level with gauge · Sessions in total. Always three parts. Tapping it opens the calendar. On wide screens the parts start at 3%, 36% and 80% of the bar, as in the game |
+| Rail with knotwork ends, smaller                            | The main action, such as "Start Push"                                                                                                                                          |
+| Constellation with a glowing figure, neighbors at the sides | Sword, lotus and book                                                                                                                                                          |
+| SKILL 33 above a tapered bar                                | STRENGTH 1 above a tapered bar                                                                                                                                                 |
+| Two lines of prose about the skill                          | One description per skill                                                                                                                                                      |
+| Magicka, Health and Stamina gauges                          | Stars of the current level in Books, Strength and Yoga, out of three                                                                                                           |
+| Nebula, warm or cold by skill                               | `ember` for Strength, `frost` for Yoga and Books. AVIF, with WebP for older browsers                                                                                           |
 
 Avoid rounded cards, pills, drop-shadow panels, flat color fills, emoji and tab-bar icons.
 
@@ -24,15 +24,15 @@ Avoid rounded cards, pills, drop-shadow panels, flat color fills, emoji and tab-
 
 ## Tokens
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `--silver` | `#f4f4f5` | Main text |
-| `--muted` | `#c0c3cc` | Secondary text |
-| `--metal` | `#a7a5a598` | Rail edges |
-| `--edge` | `#bfdaff44` | Thin rules |
-| `--rune` | Orange, green or blue by skill | Figure and star names |
-| Gold | `#ffe2ae` | Earned stars and small links that move you forward |
-| `--shadow` | Black outline | All text over the sky |
+| Token      | Value                          | Use                                                |
+| ---------- | ------------------------------ | -------------------------------------------------- |
+| `--silver` | `#f4f4f5`                      | Main text                                          |
+| `--muted`  | `#c0c3cc`                      | Secondary text                                     |
+| `--metal`  | `#a7a5a598`                    | Rail edges                                         |
+| `--edge`   | `#bfdaff44`                    | Thin rules                                         |
+| `--rune`   | Orange, green or blue by skill | Figure and star names                              |
+| Gold       | `#ffe2ae`                      | Earned stars and small links that move you forward |
+| `--shadow` | Black outline                  | All text over the sky                              |
 
 Oswald is the display face for names, numbers and actions. Source Sans 3 is for instructions.
 
@@ -43,6 +43,7 @@ Oswald is the display face for names, numbers and actions. Source Sans 3 is for 
 - **Link** (`.link`): text only, for the less common choice.
 - **Sheet** (`.sheet`): black, double silver line, close at the top right.
 - **Character sheet** (`.character`): the profile. A ruled line of three numbers, then one gauge per skill.
+- **Month calendar** (`.calendar`): numbered diamonds filled with the skill colors, split when a day had several. Colors live on `.calendar` as `--strength`, `--yoga` and `--books`.
 - **Gauge**: silver ends, recessed track. Zero is truly empty.
 - **Diamonds**: checks, session position and MAX levels. Filled gold means earned.
 

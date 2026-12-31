@@ -12,68 +12,66 @@ import {
   recordTest,
   needsTest,
   previousTest,
-  weekday,
   characterLevel,
   sessionsDone,
   bestTests,
+  monthDays,
+  firstMonth,
   branchesDone,
-  firstSlot,
+  nextBranch,
   earnedStars,
   unlocked,
   currentBook,
   dateKey,
-  getWeek,
   readProgress,
-  sessionAt,
+  planFor,
+  sessionFor,
+  lastDone,
   initial,
-  monday,
-  saveEntry,
+  saveSession,
   shift,
 } from "../app/planner"
-import { books, strength } from "../app/plans"
+import { books, pattern, strength } from "../app/plans"
 
 const key = "2026-12-28"
 const log = { level: 0, checked: [0], done: true, note: "8 kg" }
 
-test("a Monday-based week can span a year boundary", () => {
-  const start = monday(new Date(2027, 0, 3))
-  assert.equal(dateKey(start), key)
-  assert.equal(dateKey(shift(start, 7)), "2027-01-04")
-})
-test("all 30 levels require three different branches, in any order", () => {
+test("all 30 levels require three different stars, in any order", () => {
   for (const path of ["Strength", "Yoga"] as const) {
-    const [a, b, c] = [4, 0, 2].map((n) => n + Number(path === "Yoga"))
     let data = initial
     assert.equal(levels[path].length, 30)
     for (let level = 0; level < 30; level++) {
-      const start = shift(new Date(2026, 11, 28), level * 14)
-      const k = dateKey(start),
-        later = dateKey(shift(start, 7))
+      const day = dateKey(shift(new Date(2026, 11, 28), level * 2))
+      const later = dateKey(shift(new Date(2026, 11, 28), level * 2 + 1))
       const entry = { ...log, level }
       assert.equal(data.level[path], level)
       assert.equal(unlocked(data, path, level + 1), false)
-      assert.equal(saveEntry(data, k, a, { ...entry, level: level + 1 }), data)
+      assert.equal(
+        saveSession(data, path, 2, day, { ...entry, level: level + 1 }),
+        data
+      )
       assert.equal(earnedStars(data, path), level)
-      data = saveEntry(data, k, a, entry)
+      data = saveSession(data, path, 2, day, entry)
       const checkpoint = path === "Strength" && (level + 1) % 3 === 0
       assert.equal(
         earnedStars(data, path),
         level + (checkpoint ? 1 / 4 : 1 / 3)
       )
-      assert.equal(firstSlot(data, getWeek(data, k), path), b)
-      data = saveEntry(data, later, a, entry)
-      data = saveEntry(data, later, b, entry)
-      assert.equal(advanceLevel(data, later, b), data)
-      data = saveEntry(data, later, c, entry)
-      assert.equal(advanceLevel(data, later, b, level + 1), data)
+      assert.equal(nextBranch(data, path).branch, 0)
+      // A repeat on another day is kept, but lights no second star.
+      data = saveSession(data, path, 2, later, entry)
+      data = saveSession(data, path, 0, later, entry)
+      assert.equal(advanceLevel(data, path, later), data)
+      data = saveSession(data, path, 1, later, entry)
+      assert.equal(advanceLevel(data, path, later, level + 1), data)
       assert.ok(branchesDone(data, path, level).every(Boolean))
-      data = saveEntry(data, later, c, { ...entry, done: false })
-      assert.equal(advanceLevel(data, later, c), data)
-      data = saveEntry(data, later, c, entry)
+      data = saveSession(data, path, 1, later, { ...entry, done: false })
+      assert.equal(advanceLevel(data, path, later), data)
+      data = saveSession(data, path, 1, later, entry)
       assert.equal(needsTest(data, path, level), checkpoint)
       if (checkpoint) {
         assert.equal(earnedStars(data, path), level + 0.75)
-        assert.equal(advanceLevel(data, later, c), data)
+        assert.equal(advanceLevel(data, path, later), data)
         data = recordTest(data, {
           level,
           exercise: "Push-ups",
@@ -84,8 +82,8 @@ test("all 30 levels require three different branches, in any order", () => {
         assert.equal(needsTest(data, path, level), false)
       }
       assert.equal(earnedStars(data, path), level + 1)
-      data = advanceLevel(data, later, c)
-      assert.equal(data.weeks[k].entries[a], entry)
+      data = advanceLevel(data, path, later)
+      assert.equal(data.journal.length, (level + 1) * 4)
     }
     assert.equal(data.level[path], 29)
     assert.equal(data.level.Books, 0)
@@ -93,28 +91,37 @@ test("all 30 levels require three different branches, in any order", () => {
   }
 })
 test("book sets allow choices but reject skips and duplicate finishes", () => {
-  let data = advanceLevel(initial, key, 6, 2)
+  let data = advanceLevel(initial, "Books", key, 2)
   assert.equal(currentBook(data), 0)
-  assert.equal(advanceLevel(data, key, 6, 2), data)
-  assert.equal(advanceLevel(data, key, 6, 3), data)
-  data = advanceLevel(data, key, 6, 0)
+  assert.equal(advanceLevel(data, "Books", key, 2), data)
+  assert.equal(advanceLevel(data, "Books", key, 3), data)
+  data = advanceLevel(data, "Books", key, 0)
   assert.equal(unlocked(data, "Books", 3), false)
-  data = advanceLevel(data, key, 6, 1)
+  data = advanceLevel(data, "Books", key, 1)
   assert.equal(unlocked(data, "Books", 3), true)
   assert.equal(currentBook(data), 3)
   assert.deepEqual(data.read, [2, 0, 1])
-  assert.equal(data.weeks[key].entries[6].level, 2)
+  assert.deepEqual(
+    data.journal.map((s) => [s.level, s.branch, s.date]),
+    [2, 0, 1].map((n) => [n, n, key])
+  )
 })
-test("reading can span weeks, with one advancement per finished book", () => {
-  const saved = saveEntry(initial, key, 6, { ...log, note: "Page 30" })
+test("reading can span days, with one advancement per finished book", () => {
+  const saved = saveSession(initial, "Books", 0, key, log)
   assert.equal(saved.level.Books, 0)
-  let data = advanceLevel(saved, "2027-01-04", 6)
+  // Finishing on a day already logged adds no second session.
+  assert.equal(advanceLevel(saved, "Books", key).journal.length, 1)
+  let data = advanceLevel(saved, "Books", "2027-01-04")
   assert.equal(data.level.Books, 1)
-  assert.equal(data.weeks[key].entries[6].note, "Page 30")
-  assert.equal(data.weeks["2027-01-04"].entries[6].done, true)
-  assert.equal(data.weeks["2027-01-04"].entries[6].level, 0)
+  assert.deepEqual(
+    data.journal.map((s) => [s.date, s.level, s.done]),
+    [
+      [key, 0, true],
+      ["2027-01-04", 0, true],
+    ]
+  )
   for (let i = 1; i < books.length; i++)
-    data = advanceLevel(data, "2027-01-04", 6)
+    data = advanceLevel(data, "Books", "2027-01-04")
   assert.equal(data.finished, true)
   assert.equal(data.level.Books, books.length - 1)
 })
@@ -138,7 +145,6 @@ test("each star opens a unique level and stays on the map in its focused project
   }
 })
 test("each level has three routines and yoga cycles through three styles", () => {
-  const w = getWeek(initial, key)
   for (const path of ["Strength", "Yoga"] as const) {
     for (const [i, level] of levels[path].entries()) {
       const names = level.sessions.map((s) => s.name)
@@ -146,14 +152,14 @@ test("each level has three routines and yoga cycles through three styles", () =>
       if (path === "Yoga")
         assert.deepEqual(names, ["Hatha", "Slow Vinyasa", "Yin & rest"])
       for (const [index, s] of level.sessions.entries()) {
-        assert.equal(sessionAt(w, index * 2 + (path === "Yoga" ? 1 : 0), i), s)
+        assert.equal(planFor(path, index, i), s)
         for (const move of s.moves) assert.ok(move.every(Boolean))
       }
     }
   }
 })
 test("old progress is carried over without profile fields or stale exercise checks", () => {
-  const order = initial.schedule.map((p) => (p === "Books" ? "Reading" : p))
+  const order = pattern.map((p) => (p === "Books" ? "Reading" : p))
   const previous = {
     profile: { age: 26 },
     finished: false,
@@ -166,9 +172,9 @@ test("old progress is carried over without profile fields or stale exercise chec
   })
   assert.equal("profile" in restored, false)
   assert.equal(restored.level.Books, 3)
-  assert.equal(restored.weeks[key].order[6], "Books")
-  assert.equal(restored.weeks[key].entries[0].done, true)
-  assert.deepEqual(restored.weeks[key].entries[0].checked, [])
+  assert.deepEqual(restored.journal, [
+    { ...log, checked: [], path: "Strength", branch: 0, date: key },
+  ])
 })
 
 import { lifts, poses, yoga, programs, strengthModes } from "../app/plans"
@@ -222,15 +228,21 @@ test("the previous book list rolls forward and sessions survive updated plans", 
     ...initial,
     level: { Strength: 1, Yoga: 2, Books: 9 },
     finished: true,
-    weeks: { [key]: { order: initial.schedule, entries: { 0: log, 1: log } } },
+    weeks: { [key]: { order: pattern, entries: { 0: log, 1: log } } },
+    schedule: pattern,
   }
   const migrated = readProgress({
     getItem: (k) => (k === "highroad.v2" ? JSON.stringify(saved) : null),
   })
   assert.deepEqual(migrated.level, { Strength: 1, Yoga: 2, Books: 10 })
   assert.equal(migrated.finished, false)
-  assert.deepEqual(migrated.weeks[key].entries[1], { ...log, checked: [] })
-  assert.deepEqual(migrated.weeks[key].entries[0], { ...log, checked: [] })
+  assert.deepEqual(
+    migrated.journal.map((s) => [s.path, s.branch, s.date, s.checked]),
+    [
+      ["Strength", 0, key, []],
+      ["Yoga", 0, "2026-12-29", []],
+    ]
+  )
 })
 
 test("a completed v3 shelf continues at the first new set", () => {
@@ -239,6 +251,7 @@ test("a completed v3 shelf continues at the first new set", () => {
       k === "highroad.v3"
         ? JSON.stringify({
             ...initial,
+            weeks: {},
             finished: true,
             level: { Books: 11, Yoga: 8, Strength: 10 },
           })
@@ -250,23 +263,111 @@ test("a completed v3 shelf continues at the first new set", () => {
   assert.equal(unlocked(restored, "Books", 15), false)
 })
 
-import { scheduledLevel } from "../app/planner"
-test("an out-of-order reading choice follows the reader into the next week", () => {
-  const saved = saveEntry(initial, key, 6, { ...log, level: 2 })
+test("an out-of-order reading choice stays current until it is finished", () => {
+  const saved = saveSession(initial, "Books", 2, key, { ...log, level: 2 })
   assert.equal(currentBook(saved), 2)
-  assert.equal(scheduledLevel(saved, getWeek(saved, "2027-01-04"), 6), 2)
-  const next = advanceLevel(saved, key, 6)
+  assert.equal(nextBranch(saved, "Books").branch, 2)
+  // A star only takes its own book.
+  assert.equal(
+    saveSession(initial, "Books", 1, key, { ...log, level: 2 }),
+    initial
+  )
+  const next = advanceLevel(saved, "Books", key)
   assert.deepEqual(next.read, [2])
   assert.equal(currentBook(next), 0)
-  assert.equal(scheduledLevel(next, getWeek(next, key), 6), 2)
 })
-test("partial checks don't send a returning user to a superseded level", () => {
-  let data = saveEntry(initial, key, 2, { ...log, done: false })
-  const nextKey = "2027-01-04"
-  for (const slot of [0, 2, 4]) data = saveEntry(data, nextKey, slot, log)
-  const next = advanceLevel(data, nextKey, 4)
-  assert.equal(scheduledLevel(next, getWeek(next, key), 2), 1)
-  assert.equal(scheduledLevel(next, getWeek(next, nextKey), 2), 0)
+
+test("any skill can be done on any day, and repeated", () => {
+  const thursday = "2026-12-31"
+  const entry = { level: 0, done: true, checked: [], note: "" }
+  let data = initial
+  // Three strength sessions and yoga on one day.
+  for (const n of [2, 0, 1])
+    data = saveSession(data, "Strength", n, thursday, entry)
+  data = saveSession(data, "Yoga", 1, thursday, entry)
+  assert.equal(sessionsDone(data), 4)
+  assert.ok(branchesDone(data, "Strength", 0).every(Boolean))
+  // Finished today it shows as done. Tomorrow the star starts fresh.
+  assert.equal(sessionFor(data, "Yoga", 1, 0, thursday)?.done, true)
+  assert.equal(sessionFor(data, "Yoga", 1, 0, "2027-01-01"), undefined)
+  data = saveSession(data, "Yoga", 1, "2027-01-01", entry)
+  assert.equal(sessionsDone(data), 5)
+  assert.equal(lastDone(data, "Yoga", 1, 0), "2027-01-01")
+  assert.equal(earnedStars(data, "Yoga"), 1 / 3)
+  // Undo removes that day only.
+  data = saveSession(data, "Yoga", 1, "2027-01-01", { ...entry, done: false })
+  assert.equal(lastDone(data, "Yoga", 1, 0), thursday)
+  assert.equal(sessionsDone(data), 4)
+  // The next level is open on the same day.
+  data = advanceLevel(data, "Strength", thursday)
+  data = saveSession(data, "Strength", 0, thursday, { ...entry, level: 1 })
+  assert.deepEqual(branchesDone(data, "Strength", 1), [true, false, false])
+})
+
+test("a session started one day counts for the day it is finished", () => {
+  const open = { level: 0, done: false, checked: [1], note: "" }
+  let data = saveSession(initial, "Yoga", 1, "2026-12-29", open)
+  assert.deepEqual(nextBranch(data, "Yoga"), { branch: 1, resumed: true })
+  assert.equal(sessionFor(data, "Yoga", 1, 0, "2026-12-31")?.checked[0], 1)
+  data = saveSession(data, "Yoga", 1, "2026-12-31", { ...open, done: true })
+  assert.deepEqual(
+    data.journal.map((s) => s.date),
+    ["2026-12-31"]
+  )
+  assert.deepEqual(nextBranch(data, "Yoga"), { branch: 0, resumed: false })
+})
+
+test("dated weeks become a journal", () => {
+  const entry = { level: 0, checked: [], note: "", done: true }
+  const time = new Date(2026, 11, 15, 18).getTime()
+  const training = { Kettlebell: { updated: time, sets: {} } }
+  const weekly = {
+    level: { Strength: 1, Yoga: 0, Books: 0 },
+    read: [],
+    finished: false,
+    schedule: pattern,
+    weeks: {
+      "2026-12-14": {
+        order: pattern,
+        entries: {
+          // Planned for Monday, logged on Tuesday.
+          0: { ...entry, training },
+          1: { ...entry, done: false, checked: [2] },
+          2: { ...entry, done: false, checked: [0] },
+          3: { ...entry, done: false },
+          6: { ...entry, level: 2 },
+        },
+      },
+      // Done ahead of its planned day.
+      "2026-12-21": { order: pattern, entries: { 5: entry } },
+    },
+  }
+  const journal = fromWeeks(weekly.weeks, weekly.level, "2026-12-23")
+  assert.deepEqual(
+    journal.map((s) => [s.path, s.branch, s.date, s.done]),
+    [
+      ["Strength", 0, "2026-12-15", true],
+      ["Books", 2, "2026-12-20", true],
+      ["Yoga", 2, "2026-12-23", true],
+      // Unfinished work stays only where it can still be continued.
+      ["Yoga", 0, "2026-12-15", false],
+    ]
+  )
+  const converted = normalizeProgress(weekly)
+  assert.equal("weeks" in converted || "schedule" in converted, false)
+  assert.deepEqual(converted.level, weekly.level)
+  assert.equal(normalizeProgress(converted), converted)
+  // The server takes the old shape from a tab that was already open.
+  for (const progress of [weekly, converted])
+    assert.ok(updateSchema.safeParse({ ...envelope, progress }).success)
+  // Both local versions are read. The new one wins.
+  const stored: Record<string, string> = {
+    "highroad.v4": JSON.stringify(weekly),
+  }
+  const read = () => readProgress({ getItem: (k) => stored[k] ?? null })
+  assert.equal(read().journal.length, 4)
+  stored[storageKey] = JSON.stringify(initial)
+  assert.equal(read().journal.length, 0)
 })
 
 test("mixed weeks keep a squat, hinge, vertical pull, push, row and core work", () => {
@@ -313,10 +414,7 @@ test("default strength program uses one kettlebell and isolated modes never requ
       const names = level.sessions.map((s) => s.name)
       assert.deepEqual(names, ["Push", "Pull", "Legs & core"])
       for (const [branch, routine] of level.sessions.entries()) {
-        assert.equal(
-          sessionAt(getWeek(initial, key), branch * 2, index, program),
-          routine
-        )
+        assert.equal(planFor("Strength", branch, index, program), routine)
         assert.equal(
           new Set(routine.moves.map((m) => m[0])).size,
           routine.moves.length
@@ -354,26 +452,21 @@ test("default strength program uses one kettlebell and isolated modes never requ
 })
 test("equipment changes isolate partial checks and pin completed sessions without extra stars", () => {
   const old = { ...log, done: false }
-  let data = saveEntry(initial, key, 0, old)
+  let data = saveSession(initial, "Strength", 0, key, old)
+  const shown = () => sessionFor(data, "Strength", 0, 0, key)
   const kb = workoutEntry(old, 0, "Kettlebell")
   assert.deepEqual(kb.checked, [])
-  data = saveEntry(data, key, 0, { ...kb, checked: [2] })
-  const db = workoutEntry(data.weeks[key].entries[0], 0, "Dumbbell")
+  data = saveSession(data, "Strength", 0, key, { ...kb, checked: [2] })
+  const db = workoutEntry(shown(), 0, "Dumbbell")
   assert.deepEqual(db.checked, [])
-  data = saveEntry(data, key, 0, { ...db, checked: [1] })
-  assert.deepEqual(
-    workoutEntry(data.weeks[key].entries[0], 0, "Mixed").checked,
-    [0]
-  )
-  const restored = workoutEntry(data.weeks[key].entries[0], 0, "Kettlebell")
+  data = saveSession(data, "Strength", 0, key, { ...db, checked: [1] })
+  assert.deepEqual(workoutEntry(shown(), 0, "Mixed").checked, [0])
+  const restored = workoutEntry(shown(), 0, "Kettlebell")
   assert.deepEqual(restored.checked, [2])
-  data = saveEntry(data, key, 0, { ...restored, done: true })
-  assert.equal(
-    sessionAt(data.weeks[key], 0, 0, "Dumbbell"),
-    programs.Kettlebell[0].sessions[0]
-  )
+  data = saveSession(data, "Strength", 0, key, { ...restored, done: true })
+  assert.equal(workoutMode(shown(), 0, "Dumbbell"), "Kettlebell")
   assert.equal(earnedStars(data, "Strength"), 1 / 3)
-  assert.equal(advanceLevel(data, key, 0), data)
+  assert.equal(advanceLevel(data, "Strength", key), data)
   assert.equal(workoutMode(log, 0), "Mixed")
   assert.equal(workoutMode(log, 1), "Kettlebell")
 })
@@ -385,11 +478,17 @@ test("Neon validation and local storage retain the program, old payloads and per
   }
   assert.ok(updateSchema.safeParse(payload).success)
   for (const strengthMode of strengthModes) {
-    const progress = saveEntry({ ...initial, strengthMode }, key, 0, {
-      ...log,
-      mode: strengthMode,
-      otherChecks: { Dumbbell: [2] },
-    })
+    const progress = saveSession(
+      { ...initial, strengthMode },
+      "Strength",
+      0,
+      key,
+      {
+        ...log,
+        mode: strengthMode,
+        otherChecks: { Dumbbell: [2] },
+      }
+    )
     const response = updateSchema.parse({ ...payload, progress })
     assert.deepEqual(response.progress, progress)
     assert.deepEqual(
@@ -420,8 +519,8 @@ test("MAX records require all branches, compare matching efforts only and serial
     level: { ...initial.level, Strength: 2 },
   }
   assert.equal(recordTest(data, result), data)
-  for (const slot of [0, 2, 4])
-    data = saveEntry(data, key, slot, { ...log, level: 2 })
+  for (const branch of [0, 1, 2])
+    data = saveSession(data, "Strength", branch, key, { ...log, level: 2 })
   for (const bad of [
     { level: 5 },
     { kg: undefined },
@@ -495,16 +594,10 @@ test("all strength workouts include 30–60 minutes of practice, rest and recove
   }
 })
 
-import { originalBell } from "../app/plans"
 
-test("saved kettlebell sessions retain the old routine and only matching partial checks carry over", () => {
+test("only matching partial checks carry over", () => {
   const level = 3
   const old = { ...log, mode: "Kettlebell" as const, checked: [0, 1, 2], level }
-  const week = { order: initial.schedule, entries: { 2: old } }
-  assert.equal(
-    sessionAt(week, 2, level, "Dumbbell"),
-    originalBell[level].sessions[1]
-  )
   const open = workoutEntry({ ...old, done: false }, level, "Kettlebell", 1)
   assert.deepEqual(open.checked, [1, 2])
   const inactive = workoutEntry(
@@ -521,15 +614,12 @@ test("saved kettlebell sessions retain the old routine and only matching partial
   assert.deepEqual(inactive.checked, [1, 2])
   assert.deepEqual(inactive.otherChecks?.Dumbbell, [0, 1, 2])
   const done = { ...open, checked: [0, 1, 2, 3, 4], done: true }
-  const data = saveEntry(
+  const data = saveSession(
     { ...initial, level: { ...initial.level, Strength: level } },
+    "Strength",
+    1,
     key,
-    2,
     done
-  )
-  assert.equal(
-    sessionAt(data.weeks[key], 2, level, "Dumbbell"),
-    strength[level].sessions[1]
   )
   assert.equal(done.bellVersion, 2)
   const stored = updateSchema.parse({
@@ -580,11 +670,8 @@ test("level arrows browse reviews, show locks and require the right gate", () =>
     let data = { ...initial, level: { ...initial.level, [path]: 2 } }
     assert.equal(levelStep(data, path, 2, -1), "browse")
     assert.equal(levelStep(data, path, 1, 1), "browse")
-    for (const i of [0, 2, 4])
-      data = saveEntry(data, key, i + Number(path === "Yoga"), {
-        ...log,
-        level: 2,
-      })
+    for (const i of [0, 1, 2])
+      data = saveSession(data, path, i, key, { ...log, level: 2 })
     assert.equal(
       levelStep(data, path, 2, 1),
       path === "Strength" ? "test" : "advance"
@@ -602,13 +689,12 @@ test("level arrows browse reviews, show locks and require the right gate", () =>
   }
 })
 
-import { normalizeProgress } from "../app/planner"
+import { fromWeeks, normalizeProgress, storageKey } from "../app/planner"
 import {
   approach,
   loadLabel,
   setTarget,
   previousSets,
-  resumeStrength,
   updateSets,
   restAfter,
   type LoggedSet,
@@ -735,7 +821,7 @@ test("resume, timer and previous sets survive a program change and a storage rou
     ...partial,
     training: { Kettlebell: { ...training, restUntil: 1900000000000 } },
   }
-  const data = saveEntry(initial, key, 2, entry)
+  const data = saveSession(initial, "Strength", 1, key, entry)
   const restored = readProgress({
     getItem: () =>
       JSON.stringify(
@@ -743,34 +829,37 @@ test("resume, timer and previous sets survive a program change and a storage rou
       ),
   })
   assert.deepEqual(restored, data)
-  assert.equal(firstSlot(restored, getWeek(restored, key), "Strength"), 2)
-  assert.equal(resumeStrength(restored)?.name, "Pull")
+  assert.deepEqual(nextBranch(restored, "Strength"), {
+    branch: 1,
+    resumed: true,
+  })
   assert.equal(
-    resumeStrength({ ...restored, strengthMode: "Dumbbell" }),
-    undefined
+    nextBranch({ ...restored, strengthMode: "Dumbbell" }, "Strength").resumed,
+    false
   )
   const switched = workoutEntry(entry, 0, "Dumbbell")
   assert.deepEqual(
     workoutEntry(switched, 0, "Kettlebell").training,
     entry.training
   )
+  assert.equal(previousSets(restored, "Kettlebell", "kdead"), undefined)
+  const done = saveSession(restored, "Strength", 1, key, {
+    ...entry,
+    done: true,
+  })
+  assert.equal(nextBranch(done, "Strength").resumed, false)
+  assert.deepEqual(previousSets(done, "Kettlebell", "kdead"), records)
+  // The finished session on screen isn't its own last time.
   assert.equal(
-    previousSets(restored, "2027-01-04", 2, "Kettlebell", "kdead"),
+    previousSets(done, "Kettlebell", "kdead", done.journal[0]),
     undefined
   )
-  const done = saveEntry(restored, key, 2, { ...entry, done: true })
-  assert.equal(resumeStrength(done), undefined)
-  assert.deepEqual(
-    previousSets(done, "2027-01-04", 2, "Kettlebell", "kdead"),
-    records
-  )
-  assert.equal(previousSets(done, key, 0, "Kettlebell", "kdead"), undefined)
   for (const invalid of [
     { kg: -5, reps: 2 },
     { reps: 1.5 },
     { reps: 5, side: "Both" },
   ]) {
-    const progress = saveEntry(initial, key, 2, {
+    const progress = saveSession(initial, "Strength", 1, key, {
       ...entry,
       training: {
         Kettlebell: { ...training, sets: { kdead: [invalid as LoggedSet] } },
@@ -847,24 +936,6 @@ test("the auth bridge copies cookies and vouches only for its own origin", () =>
   assert.equal(foreign.get("origin"), "http://evil.example")
 })
 
-test("today's session comes first", () => {
-  const week = getWeek(initial, key)
-  // Strength is Monday, Wednesday, Friday. Books is Sunday.
-  assert.equal(firstSlot(initial, week, "Strength"), 0)
-  assert.equal(firstSlot(initial, week, "Strength", 2), 2)
-  // On another skill's day, catch up from the start.
-  assert.equal(firstSlot(initial, week, "Strength", 3), 0)
-  const data = saveEntry(initial, key, 2, {
-    level: 0,
-    checked: [],
-    done: true,
-    note: "",
-  })
-  assert.equal(firstSlot(data, getWeek(data, key), "Strength", 2), 0)
-  assert.equal(weekday(new Date(2026, 11, 28)), 0)
-  assert.equal(weekday(new Date(2027, 0, 3)), 6)
-})
-
 test("rest follows sides, rungs, rounds and exercise changes", () => {
   const log = (n: number) => Array.from({ length: n }, () => ({ reps: 5 }))
   for (const mode of strengthModes)
@@ -888,12 +959,10 @@ test("the profile counts levels, sessions and the best of each test", () => {
   const data = {
     ...initial,
     level: { Strength: 8, Yoga: 2, Books: 1 },
-    weeks: {
-      [key]: {
-        order: initial.schedule,
-        entries: { 0: { ...entry, done: true }, 2: { ...entry, done: false } },
-      },
-    },
+    journal: [
+      { ...entry, path: "Yoga" as const, branch: 0, date: key, done: true },
+      { ...entry, path: "Yoga" as const, branch: 1, date: key, done: false },
+    ],
     maxTests: [
       { level: 2, exercise: "Push-ups" as const, date: key, reps: 20 },
       { level: 5, exercise: "Push-ups" as const, date: key, reps: 15 },
@@ -916,4 +985,27 @@ test("the profile counts levels, sessions and the best of each test", () => {
       ["Dumbbell squat", 20, 5],
     ]
   )
+})
+
+test("the calendar shows what was done on each day", () => {
+  const entry = { level: 0, checked: [], note: "", done: true }
+  let data = saveSession(initial, "Yoga", 0, "2026-12-28", entry)
+  data = saveSession(data, "Strength", 2, "2026-12-28", entry)
+  data = saveSession(data, "Strength", 1, "2026-12-30", {
+    ...entry,
+    done: false,
+    checked: [0],
+  })
+  data = saveSession(data, "Books", 0, "2027-01-01", entry)
+  const done = (month: number) =>
+    monthDays(data, month).flatMap((d) =>
+      d.sessions.map((s) => d.key + " " + s.path)
+    )
+  const december = 2026 * 12 + 11
+  assert.deepEqual(done(december), ["2026-12-28 Yoga", "2026-12-28 Strength"])
+  assert.deepEqual(done(december + 1), ["2027-01-01 Books"])
+  assert.equal(monthDays(data, december).length, 31)
+  assert.equal(monthDays(data, 2028 * 12 + 1).length, 29)
+  assert.equal(firstMonth(data), december)
+  assert.equal(firstMonth(initial), undefined)
 })

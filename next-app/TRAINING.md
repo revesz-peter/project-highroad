@@ -30,7 +30,9 @@ The starting point is an adult training at home with free weights, a vest and a 
 
 **Yoga.** A [Hatha study in healthy novices](https://pubmed.ncbi.nlm.nih.gov/34733813/) reported balance and flexibility gains in women. A [randomized trial in older adults](https://pubmed.ncbi.nlm.nih.gov/26297940/) found functional gains comparable with a stretching and strengthening program. Neither population is an exact match for a 26-year-old man. Use comfort, breathing and repeatable movement to adjust difficulty. The evidence supports a range of choices and does not rank these three styles.
 
-## How to use one week
+## One suggested week
+
+The app doesn't schedule anything. This is the week it suggests in the calendar.
 
 | Day | Practice | What to look for |
 | --- | --- | --- |
@@ -42,7 +44,7 @@ The starting point is an adult training at home with free weights, a vest and a 
 | Saturday | Yin & rest | Comfortable holds and supported rest |
 | Sunday | Books | No scheduled training |
 
-These are the default days and early emphases. Each strength day keeps its emphasis while repetitions and variations change. The time between strength sessions matters more than the day names. If you miss a session, resume with adequate rest. Avoid compressing two hard full-body sessions into consecutive days. [Mayo Clinic’s technique and recovery guidance](https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842) informed the spacing and warm-up.
+These are suggested days and early emphases. Each strength day keeps its emphasis while repetitions and variations change. The time between strength sessions matters more than the day names. Avoid compressing two hard full-body sessions into consecutive days. [Mayo Clinic’s technique and recovery guidance](https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842) informed the spacing and warm-up.
 
 A level can take several weeks. Keep the two physical paths independent. If the strength work takes more out of you than usual, shorten the next flow, take the supported option or rest.
 

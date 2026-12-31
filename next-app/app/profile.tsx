@@ -1,15 +1,18 @@
 import { useState, type FormEvent } from "react"
+import { ChevronRight } from "lucide-react"
 import { levels, paths } from "./plans"
 import {
   bestTests,
   characterLevel,
+  dateKey,
   sessionsDone,
   type Progress,
 } from "./planner"
+import { MonthCalendar } from "./calendar"
 import { Gauge } from "./hud"
 
 export type Account = { id: string; email: string; name: string }
-type View = "sheet" | "name" | "password"
+type View = "sheet" | "calendar" | "name" | "password"
 
 // The signed-in account, laid out like a character sheet.
 export function Profile({
@@ -75,6 +78,15 @@ export function Profile({
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 10000)
   }
+
+  if (view === "calendar")
+    return (
+      <MonthCalendar
+        data={data}
+        today={dateKey(new Date())}
+        back={() => show("sheet")}
+      />
+    )
 
   if (view !== "sheet")
     return (
@@ -187,6 +199,13 @@ export function Profile({
           ))}
         </dl>
       )}
+      <button
+        type="button"
+        className="link calendar-open"
+        onClick={() => show("calendar")}
+      >
+        Calendar <ChevronRight size={17} aria-hidden />
+      </button>
       <p className="character-account">
         {account.email}
         <small role="status">{notice || sync}</small>

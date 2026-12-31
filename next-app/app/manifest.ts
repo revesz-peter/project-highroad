@@ -4,7 +4,8 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Highroad",
     short_name: "Highroad",
-    description: "A personal weekly planner for strength, yoga and books.",
+    description:
+      "A personal log for strength, yoga and books. Any skill, any day.",
     start_url: "/",
     display: "standalone",
     background_color: "#05080e",

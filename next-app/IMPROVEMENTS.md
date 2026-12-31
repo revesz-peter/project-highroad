@@ -6,7 +6,7 @@ Keep the constellation view focused on choosing a skill. Put details where they 
 
 - The sword, lotus and book each have 30 stars. The level list previews locked sessions and reading prompts. Exercise checks and logged sets illuminate the approach to each branch.
 - Strength supports optional weight and rep records by movement, program, side and ladder rung. A previous matching workout is available inside the exercise.
-- The sky opens on today's skill and session. The player keeps the screen on, starts the rest after each logged set and signals when it ends.
+- Any skill counts on any day, and a calendar shows what was done. The sky opens on the skill last looked at. The player keeps the screen on, starts the rest after each logged set and signals when it ends.
 - The profile is a character sheet with name, password, data download and best MAX results. Guests start without waiting for the server.
 - The Strength home shortcut resumes an unfinished branch. Side selection and the rest deadline persist on reload. Test on a physical phone and with a disposable signed-in account before release.
 
@@ -35,7 +35,7 @@ Ordered by how much each one helps on a normal training day.
 
 ## Third release · Expand the other paths
 
-8. **Improve Yoga and Books.** Add optional breathing cues and saved pose variations to Yoga. Resume Books from a saved page or chapter and remember reading sessions across weeks. Use the same simple level controls.
+8. **Improve Yoga and Books.** Add optional breathing cues and saved pose variations to Yoga. Resume Books from a saved page or chapter and remember it across reading sessions. Use the same simple level controls.
 9. **Personalize the starting plan.** Ask only about available equipment, experience, session length and reading interests. Let users skip setup or revise choices later. Keep previous achievements intact when a preference changes.
 
 ## Checks for every release

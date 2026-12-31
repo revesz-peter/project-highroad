@@ -1,20 +1,13 @@
-import { Check, ChevronLeft, ChevronRight, X } from "lucide-react"
-import { useEffect, useRef } from "react"
-import { useSwipe } from "./use-swipe"
-import { sessionTime } from "./timing"
-import { days, paths, levels, type Path } from "./plans"
+import { ChevronLeft } from "lucide-react"
+import { paths, levels, type Path } from "./plans"
 import {
   type Progress,
-  scheduledLevel,
   earnedStars,
+  branchesDone,
   characterLevel,
-  type Week,
-  slots,
-  range,
-  shift,
+  currentBook,
+  sessionsDone,
   dateText,
-  dateKey,
-  sessionAt,
 } from "./planner"
 
 export function Knot() {
@@ -42,7 +35,7 @@ export function Gauge({
   value,
   total,
   tone = "ice",
-  label = tone === "ice" ? "Overall progress" : tone + " sessions",
+  label = tone === "ice" ? "Overall progress" : tone + " stars",
 }: {
   value: number
   total: number
@@ -73,21 +66,21 @@ export function Gauge({
 }
 export function Hud({
   data,
-  week,
-  start,
-  openWeek,
+  today,
+  openCalendar,
   back,
 }: {
   data: Progress
-  week: Week
-  start: Date
-  openWeek: () => void
+  // Empty until this device's date is known.
+  today: string
+  openCalendar: () => void
   back?: () => void
 }) {
   const total = paths.reduce((sum, p) => sum + levels[p].length - 1, 1)
   const earned = paths.reduce((sum, p) => sum + earnedStars(data, p), 0)
   const level = characterLevel(data)
-  const done = week.order.filter((_, i) => week.entries[i]?.done).length
+  const done = sessionsDone(data)
+  const date = today && dateText(new Date(today + "T12:00:00"))
   return (
     <header className="hud">
       <h1 className="page-title">Highroad</h1>
@@ -100,22 +93,24 @@ export function Hud({
       <button
         className="rail"
         aria-haspopup="dialog"
-        onClick={openWeek}
+        onClick={openCalendar}
         aria-label={
-          range(start) +
+          "Today, " +
+          date +
           " · Level " +
           level +
           " of " +
           total +
           " · " +
           done +
-          " of 7 sessions · Open week"
+          (done === 1 ? " session" : " sessions") +
+          " · Open calendar"
         }
       >
         <Knot />
         <span className="stat">
-          <small>Week</small>
-          {range(start)}
+          <small>Today</small>
+          {date || "\u00a0"}
         </span>
         <span className="stat">
           <small>Level</small>
@@ -124,7 +119,7 @@ export function Hud({
         </span>
         <span className="stat">
           <small>Sessions</small>
-          {done} / 7
+          {done}
         </span>
         <Knot />
       </button>
@@ -132,20 +127,24 @@ export function Hud({
   )
 }
 export function Footer({
-  week,
+  data,
   active,
   go,
 }: {
-  week: Week
-  active: Path
+  data: Progress
+  active?: Path
   go: (path: Path) => void
 }) {
   return (
     <footer>
       <nav aria-label="Skills">
         {(["Books", "Strength", "Yoga"] as Path[]).map((p) => {
-          const indices = slots(week, p)
-          const count = indices.filter((i) => week.entries[i]?.done).length
+          // The three stars of the current level, or the three open books.
+          const count = branchesDone(
+            data,
+            p,
+            p === "Books" ? currentBook(data) : data.level[p]
+          ).filter(Boolean).length
           return (
             <button
               key={p}
@@ -156,107 +155,18 @@ export function Footer({
                 p +
                 ", " +
                 count +
-                " of " +
-                indices.length +
-                " sessions this week"
+                (p === "Books"
+                  ? " of 3 books in this set"
+                  : " of 3 sessions for level " + (data.level[p] + 2))
               }
             >
               <small>{p}</small>
-              <b>
-                {count}/{indices.length}
-              </b>
-              <Gauge tone={p} value={count} total={indices.length} />
+              <b>{count}/3</b>
+              <Gauge tone={p} value={count} total={3} />
             </button>
           )
         })}
       </nav>
     </footer>
-  )
-}
-export function WeekView({
-  start,
-  today,
-  move,
-  close,
-  data,
-  week,
-  open,
-  offset,
-}: {
-  offset: number
-  start: Date
-  today: string
-  move: (n: number) => void
-  close: () => void
-  data: Progress
-  week: Week
-  open: (i: number) => void
-}) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
-  const swipe = useSwipe(move)
-  return (
-    <dialog
-      ref={ref}
-      aria-label="Weekly sessions"
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) close()
-      }}
-    >
-      <div className="sheet" {...swipe}>
-        <button className="dismiss" onClick={close} aria-label="Close week">
-          <X />
-        </button>
-        <div className="week-heading">
-          <button aria-label="Previous week" onClick={() => move(-1)}>
-            <ChevronLeft />
-          </button>
-          <h2 aria-live="polite">{range(start)}</h2>
-          <button aria-label="Next week" onClick={() => move(1)}>
-            <ChevronRight />
-          </button>
-        </div>
-        {offset !== 0 && (
-          <button className="link this-week" onClick={() => move(0)}>
-            Back to this week
-          </button>
-        )}
-        {week.order.map((path, i) => {
-          const level = scheduledLevel(data, week, i),
-            date = shift(start, i)
-          const plan = sessionAt(week, i, level, data.strengthMode)
-          const minutes =
-            path === "Strength" && plan && !week.entries[i]?.done
-              ? sessionTime(plan, level).total
-              : null
-          return (
-            <button
-              className={"day " + (dateKey(date) === today ? "today" : "")}
-              key={i}
-              onClick={() => open(i)}
-            >
-              <span>
-                {days[i].slice(0, 3)} <small>{dateText(date)}</small>
-              </span>
-              <span>
-                {path}
-                {minutes && (
-                  <span className="day-duration">≈ {minutes} min</span>
-                )}
-                <small>{plan?.name ?? levels[path][level].name}</small>
-              </span>
-              {week.entries[i]?.done ? (
-                <Check aria-label="Done" />
-              ) : (
-                <ChevronRight />
-              )}
-            </button>
-          )
-        })}
-      </div>
-    </dialog>
   )
 }
