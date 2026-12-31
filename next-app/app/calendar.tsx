@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { ChevronLeft, ChevronRight, X } from "lucide-react"
-import { days, levels, paths, pattern, type Path } from "./plans"
+import { useModal } from "./use-modal"
+import { days, paths, type Path } from "./plans"
 import {
+  dateText,
   firstMonth,
+  journalYear,
   monthDays,
-  planFor,
+  sessionName,
+  startYear,
   type Progress,
   type Session,
 } from "./planner"
@@ -27,14 +31,6 @@ function fill(sessions: Session[]) {
     "--glow": "var(--" + trained[0].toLowerCase() + "-glow)",
   } as React.CSSProperties
 }
-function describe({ path, level, branch, mode }: Session) {
-  return path === "Books"
-    ? levels.Books[level].name
-    : planFor(path, branch, level, mode ?? "Mixed")!.name +
-        ", level " +
-        (level + 1)
-}
-
 // What was done on each day of a month. The colors are the skills.
 export function MonthCalendar({
   data,
@@ -46,11 +42,13 @@ export function MonthCalendar({
   // Set inside the profile.
   back?: () => void
 }) {
-  const last = monthOf(new Date(today + "T12:00:00"))
-  const [month, setMonth] = useState(last)
-  const [selected, setSelected] = useState(today)
-  const [week, setWeek] = useState(false)
-  const first = Math.min(last, firstMonth(data) ?? last)
+  const now = monthOf(new Date(today + "T12:00:00"))
+  // Opens on this month, or on January of the first year the app is made for.
+  const start = Math.max(now, startYear * 12)
+  const last = journalYear(today) * 12 + 11
+  const [month, setMonth] = useState(start)
+  const [selected, setSelected] = useState("")
+  const first = Math.min(now, firstMonth(data) ?? now)
   const list = monthDays(data, month)
   const lead = (list[0].date.getDay() + 6) % 7
   const cells = [...Array<null>(lead).fill(null), ...list]
@@ -63,31 +61,9 @@ export function MonthCalendar({
     const next = Math.max(first, Math.min(last, month + step))
     if (next === month) return
     setMonth(next)
-    setSelected(next === last ? today : "")
+    setSelected("")
   }
   const swipe = useSwipe(move)
-
-  if (week)
-    return (
-      <div className="calendar">
-        <h2 id="access-heading">Suggested week</h2>
-        <p>
-          One balanced way to spread the skills. Nothing depends on it: any
-          skill counts on any day. A rest day between strength sessions helps.
-        </p>
-        <ul className="rhythm">
-          {pattern.map((path, i) => (
-            <li key={days[i]}>
-              <span>{days[i]}</span>
-              <i className={path} aria-hidden /> {path}
-            </li>
-          ))}
-        </ul>
-        <button type="button" className="link" onClick={() => setWeek(false)}>
-          <ChevronLeft size={17} aria-hidden /> Calendar
-        </button>
-      </div>
-    )
 
   return (
     <div className="calendar" {...swipe}>
@@ -100,7 +76,7 @@ export function MonthCalendar({
         >
           <ChevronLeft />
         </button>
-        <h2 id="access-heading" aria-live="polite">
+        <h2 id={back && "access-heading"} aria-live="polite">
           {title}
         </h2>
         <button
@@ -144,7 +120,7 @@ export function MonthCalendar({
                       disabled={key > today}
                       aria-pressed={key === selected}
                       aria-current={key === today ? "date" : undefined}
-                      onClick={() => setSelected(key)}
+                      onClick={() => setSelected(key === selected ? "" : key)}
                     >
                       {date.getDate()}
                       {done && (
@@ -163,54 +139,37 @@ export function MonthCalendar({
           ))}
         </tbody>
       </table>
-      <div className="calendar-detail" aria-live="polite">
-        {!shown ? (
-          <p>Tap a day to see what you did.</p>
-        ) : (
+      {/* One line: the chosen day, or what the month holds. */}
+      <p className="calendar-line" aria-live="polite">
+        {shown ? (
           <>
-            <small>
-              {shown.key === today
-                ? "Today"
-                : shown.date.toLocaleDateString("en-US", {
-                    weekday: "long",
-                    month: "short",
-                    day: "numeric",
-                  })}
-            </small>
-            {shown.sessions.map((s, i) => (
-              <p key={i}>
-                <i className={s.path} aria-hidden /> {s.path}
-                {" · " + describe(s)}
-              </p>
-            ))}
-            {!shown.sessions.length && <p>Nothing logged</p>}
+            <span>{dateText(shown.date)}</span>
+            {shown.sessions.length
+              ? shown.sessions.map((s, i) => (
+                  <span key={i}>
+                    <i className={s.path} aria-hidden /> {sessionName(s)}
+                  </span>
+                ))
+              : "Nothing logged"}
           </>
-        )}
-      </div>
-      <ul className="calendar-key" aria-label={"Sessions in " + title}>
-        {paths.map((path) => (
-          <li key={path}>
-            <i className={path} aria-hidden /> {path}{" "}
-            <b>
+        ) : (
+          paths.map((path) => (
+            <span key={path}>
+              <i className={path} aria-hidden /> {path}{" "}
               {list.reduce(
                 (sum, d) =>
                   sum + d.sessions.filter((s) => s.path === path).length,
                 0
               )}
-            </b>
-          </li>
-        ))}
-      </ul>
-      <div className="calendar-links">
-        {back && (
-          <button type="button" className="link" onClick={back}>
-            <ChevronLeft size={17} aria-hidden /> Profile
-          </button>
+            </span>
+          ))
         )}
-        <button type="button" className="link" onClick={() => setWeek(true)}>
-          Suggested week <ChevronRight size={17} aria-hidden />
+      </p>
+      {back && (
+        <button type="button" className="link" onClick={back}>
+          <ChevronLeft size={17} aria-hidden /> Profile
         </button>
-      </div>
+      )}
     </div>
   )
 }
@@ -225,10 +184,7 @@ export function CalendarDialog({
   today: string
   close: () => void
 }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
+  const ref = useModal()
   return (
     <dialog
       ref={ref}

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import "@fontsource-variable/oswald"
 import "@fontsource-variable/source-sans-3"
+import "@fontsource/modern-antiqua/latin-400.css"
 import "./globals.css"
 
 export const viewport: Viewport = {

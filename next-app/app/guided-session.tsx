@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { ChevronLeft, ChevronRight, X, Check } from "lucide-react"
 import { type Routine, type StrengthMode } from "./plans"
 import { Movement, Finish } from "./movement"
 import { useWakeLock } from "./workout-aids"
+import { useModal } from "./use-modal"
 import { useSwipe } from "./use-swipe"
 import { BellPractice, Ladder } from "./strength-controls"
 
@@ -55,12 +56,7 @@ export function GuidedSession({
     }
     return 0
   })
-  const modal = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const dialog = modal.current!
-    dialog.showModal()
-    return () => dialog.close()
-  }, [])
+  const modal = useModal()
   // Swiping turns the page. It never checks an exercise off.
   const swipe = useSwipe((n) =>
     setStep((s) => Math.min(total - 1, Math.max(0, s + n)))

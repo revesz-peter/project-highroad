@@ -35,11 +35,14 @@ Read before changing the interface:
 | `app/sky.tsx`, `app/maps.ts`, `app/sigils.tsx`          | Constellations, session stars, star field                                  |
 | `app/practice.tsx`, `app/guided-session.tsx`            | Session page and step-by-step player                                       |
 | `app/account.tsx`                                       | Progress loading and saving, account dialog                                |
+| `app/effects.tsx`                                       | Busy buttons, errors, star bursts, the progress banner and the level scene |
 | `app/workout-aids.ts`                                   | Screen wake lock, rest sound and vibration                                 |
 | `app/profile.tsx`                                       | Signed-in profile: character sheet, name, password, download               |
-| `app/calendar.tsx`                                      | Month calendar and suggested week, in the profile and from the header rail |
+| `app/calendar.tsx`                                      | Month calendar, from the header rail and the profile                       |
+| `app/journal.tsx`, `app/quotes.ts`, `public/journal`    | The journal book, its Stoic quotes and its paper and cover                 |
 | `app/manifest.ts`, `app/apple-icon.png`, `public/icons` | Home-screen install                                                        |
 | `app/use-swipe.ts`                                      | The only swipe implementation                                              |
+| `app/use-modal.ts`                                      | Opens a dialog and hands focus back when it closes                         |
 | `app/planner.ts`, `app/sets.ts`, `app/timing.ts`        | Pure rules. Tested, no React                                               |
 | `app/plans.ts`                                          | Programs, poses and books                                                  |
 | `lib/auth/local-http.ts`, `proxy.ts`                    | Sign-in over plain http on private networks                                |
@@ -54,7 +57,9 @@ Run test, typecheck and lint after every change. For interface changes, also che
 ### Rules
 
 - Keep saved data readable. A change to `Progress` needs a matching change in `progress-schema.ts` and a migration test.
-- `journal` holds every session with the day it was done. Never tie a skill to a weekday. Saved weeks from v4 and older are converted by `fromWeeks`.
+- `journal` holds every session with the day it was done. The book called Journal stores nothing: `doneDays` gives its pages and `quoteOf` the quote for each date.
+- Quotes must be word for word from a public-domain translation. _The Daily Stoic_ is under copyright, so never copy from it.
+- Never tie a skill to a weekday. Saved weeks from v4 and older are converted by `fromWeeks`.
 - Rank changes only through `advanceLevel`. Swipes and arrows never grant credit.
 - Guests must be able to use everything except sync, even when the server is down.
 - `lib/random-uuid.ts` must be imported before `@neon/auth/next`. Without it the app crashes on a phone over http.

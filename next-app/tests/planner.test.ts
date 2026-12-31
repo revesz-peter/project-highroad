@@ -30,7 +30,11 @@ import {
   initial,
   saveSession,
   shift,
+  doneDays,
+  type Progress,
+  journalYear,
 } from "../app/planner"
+import { quoteOf } from "../app/quotes"
 import { books, pattern, strength } from "../app/plans"
 
 const key = "2026-12-28"
@@ -594,7 +598,6 @@ test("all strength workouts include 30–60 minutes of practice, rest and recove
   }
 })
 
-
 test("only matching partial checks carry over", () => {
   const level = 3
   const old = { ...log, mode: "Kettlebell" as const, checked: [0, 1, 2], level }
@@ -689,7 +692,12 @@ test("level arrows browse reviews, show locks and require the right gate", () =>
   }
 })
 
-import { fromWeeks, normalizeProgress, storageKey } from "../app/planner"
+import {
+  gained,
+  fromWeeks,
+  normalizeProgress,
+  storageKey,
+} from "../app/planner"
 import {
   approach,
   loadLabel,
@@ -1008,4 +1016,38 @@ test("the calendar shows what was done on each day", () => {
   assert.equal(monthDays(data, 2028 * 12 + 1).length, 29)
   assert.equal(firstMonth(data), december)
   assert.equal(firstMonth(initial), undefined)
+})
+
+test("progress is announced once, and undoing is silent", () => {
+  const entry = { level: 0, checked: [], note: "", done: true }
+  const kind = (a: typeof initial, b: typeof initial) => {
+    const gain = gained(a, b)
+    return gain && [gain.kind, gain.path, gain.level, gain.branch, gain.lit]
+  }
+  let data = saveSession(initial, "Yoga", 1, key, entry)
+  assert.deepEqual(kind(initial, data), ["session", "Yoga", 0, 1, true])
+  assert.equal(kind(data, initial), undefined)
+  assert.equal(kind(data, { ...data, strengthMode: "Monk" }), undefined)
+  const again = saveSession(data, "Yoga", 1, "2026-12-30", entry)
+  assert.deepEqual(kind(data, again), ["session", "Yoga", 0, 1, false])
+  for (const n of [0, 2]) data = saveSession(data, "Yoga", n, key, entry)
+  const next = advanceLevel(data, "Yoga", key)
+  assert.deepEqual(kind(data, next), ["level", "Yoga", 1, 0, true])
+  // Finishing a book also logs a session. The book is the news.
+  const read = advanceLevel(data, "Books", key, 2)
+  assert.deepEqual(kind(data, read), ["book", "Books", 2, 2, true])
+})
+
+test("a day with a finished session gets a journal page and its quote", () => {
+  assert.notEqual(quoteOf("2027-01-01"), quoteOf("2027-01-02"))
+  assert.equal(quoteOf("2027-01-01"), quoteOf("2027-02-01"))
+  let data = saveSession(initial, "Yoga", 0, "2027-01-02", log)
+  data = saveSession(data, "Strength", 0, "2027-01-01", log)
+  data = saveSession(data, "Strength", 1, "2027-01-02", log)
+  data = saveSession(data, "Strength", 2, "2027-01-03", { ...log, done: false })
+  assert.deepEqual(doneDays(data), ["2027-01-01", "2027-01-02"])
+  // Quotes kept by a test version are dropped, or the server refuses the save.
+  assert.ok(!("pages" in normalizeProgress({ ...data, pages: [] } as Progress)))
+  assert.equal(journalYear("2026-12-31"), 2027)
+  assert.equal(journalYear("2028-02-01"), 2028)
 })

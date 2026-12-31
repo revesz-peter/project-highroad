@@ -3,12 +3,15 @@ import type { NextConfig } from "next"
 const nextConfig: NextConfig = {
   // Give a changed picture a new file name. Phones keep these for a month.
   async headers() {
-    return ["/guides/:file*", "/icons/:file*", "/:file(ember|frost).:type"].map(
-      (source) => ({
-        source,
-        headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
-      })
-    )
+    return [
+      "/guides/:file*",
+      "/icons/:file*",
+      "/journal/:file*",
+      "/:file(ember|frost).:type",
+    ].map((source) => ({
+      source,
+      headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
+    }))
   },
   devIndicators: false,
   // Lets a phone on the same Wi-Fi load the dev server. Private ranges only.

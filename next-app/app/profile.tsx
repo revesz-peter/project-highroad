@@ -10,6 +10,7 @@ import {
 } from "./planner"
 import { MonthCalendar } from "./calendar"
 import { Gauge } from "./hud"
+import { Working } from "./effects"
 
 export type Account = { id: string; email: string; name: string }
 type View = "sheet" | "calendar" | "name" | "password"
@@ -147,7 +148,7 @@ export function Profile({
         )}
         <div className="actions">
           <button className="primary" type="submit" disabled={busy}>
-            {busy ? "One moment…" : "Save"}
+            {busy ? <Working>Saving</Working> : "Save"}
           </button>
           <button
             className="link"
@@ -226,7 +227,7 @@ export function Profile({
           disabled={busy || !canSignOut}
           onClick={signOut}
         >
-          Sign out
+          {busy ? <Working>Signing out</Working> : "Sign out"}
         </button>
       </div>
     </div>

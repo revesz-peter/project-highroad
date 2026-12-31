@@ -347,7 +347,7 @@ export function PracticeView({
         </button>
       </div>
       {showLock && forward === "locked" && (
-        <p className="lock-info" role="status">
+        <p className="lock-info sealed" role="status">
           {due ? "Before the MAX test, complete " : "Complete "}
           {missing.join(" · ")}
           {due ? "." : " to unlock the next " + (reading ? "set." : "level.")}

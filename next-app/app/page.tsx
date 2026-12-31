@@ -14,6 +14,15 @@ import { ChevronLeft, ChevronRight, LockKeyhole } from "lucide-react"
 import { useSwipe } from "./use-swipe"
 import { AccountMenu, useProgress, type AccountHandle } from "./account"
 import { CalendarDialog } from "./calendar"
+import {
+  Ascent,
+  isAscent,
+  momentOf,
+  MomentBanner,
+  Working,
+  type Moment,
+} from "./effects"
+import { Journal } from "./journal"
 import { Hud, Knot, Footer } from "./hud"
 import {
   books,
@@ -34,6 +43,7 @@ import {
   needsTest,
   nextBranch,
   branchesDone,
+  gained,
   planFor,
   type Progress,
 } from "./planner"
@@ -41,6 +51,13 @@ import {
 type Focus = { path: Path; branch: number; level: number }
 // Remembers the skill last looked at on this device.
 const skillKey = "highroad.skill"
+
+// A session, the calendar and the journal add one history entry, so the
+// phone's Back gesture returns to the sky instead of leaving the app.
+function mark() {
+  if (!window.history.state?.highroad)
+    window.history.pushState({ highroad: true }, "")
+}
 
 function levelOf(data: Progress, path: Path) {
   return path === "Books" ? currentBook(data) : data.level[path]
@@ -96,12 +113,27 @@ function Orbit({
 export default function Page() {
   const confirmation = useRef<HTMLDialogElement>(null)
   const state = useProgress()
-  const { data, save } = state
+  const { data } = state
+  const [moment, setMoment] = useState<Moment | null>(null)
+  // The star reached last. It flares up when the sky is next shown.
+  const [kindled, setKindled] = useState<{ path: Path; level: number } | null>(
+    null
+  )
+  function save(next: Progress) {
+    const gain = gained(data, next)
+    if (gain) {
+      setMoment(momentOf(gain, data, next, today))
+      if (gain.kind === "level" || gain.kind === "book")
+        setKindled({ path: gain.path, level: gain.level })
+    } else setMoment(null)
+    state.save(next)
+  }
   const menu = useRef<AccountHandle>(null)
   const [today, setToday] = useState("")
 
   const [center, setCenter] = useState<Path | null>(null)
   const [calendar, setCalendar] = useState(false)
+  const [journal, setJournal] = useState(false)
   const [lock, setLock] = useState<{ path: Path; level: number } | null>(null)
   const [focus, setFocus] = useState<Focus | null>(null)
   useEffect(() => {
@@ -121,18 +153,33 @@ export default function Page() {
     return () => clearInterval(timer)
   }, [])
   useEffect(() => {
+    // A scene stays until it is closed.
+    if (!moment || isAscent(moment)) return
+    const time = moment.gain.kind === "session" ? 3400 : 5200
+    const timeout = setTimeout(() => setMoment(null), time)
+    return () => clearTimeout(timeout)
+  }, [moment])
+  useEffect(() => {
+    if (!kindled || focus) return
+    const timeout = setTimeout(() => setKindled(null), 3000)
+    return () => clearTimeout(timeout)
+  }, [kindled, focus])
+  useEffect(() => {
     if (!lock) return
     const timeout = setTimeout(() => setLock(null), 3500)
     return () => clearTimeout(timeout)
   }, [lock])
   const path = focus?.path
   const branch = focus?.branch ?? 1
-  // A session adds one history entry, so the phone's Back gesture returns to
-  // the sky instead of leaving the app.
   function enter(next: Focus) {
-    if (!window.history.state?.highroad)
-      window.history.pushState({ highroad: true }, "")
+    mark()
     setFocus(next)
+  }
+  function closeRecords() {
+    // Inside a session the entry belongs to the session.
+    if (!focus && window.history.state?.highroad) window.history.back()
+    setCalendar(false)
+    setJournal(false)
   }
   function home() {
     if (focus && window.history.state?.highroad) window.history.back()
@@ -144,6 +191,7 @@ export default function Page() {
       if (window.history.state?.highroad) return
       setFocus(null)
       setCalendar(false)
+      setJournal(false)
       window.scrollTo(0, 0)
     }
     window.addEventListener("popstate", back)
@@ -288,21 +336,43 @@ export default function Page() {
     Books:
       "Explore spiritual classics, Russian literature and contemporary fiction.",
   }
+  const loading = !today || state.status === "loading"
+  // Numbers and skills wait for the real progress.
+  const unknown = loading || state.status === "failed"
   return (
     <MotionConfig reducedMotion="user">
+      <MomentBanner moment={moment} data={data} />
       {/* The page is built before this device's last skill and date are known. The
           skills wait for them, so the sky opens in place instead of gliding. */}
       <div
         className={
           "app " + (today ? active : "waiting") + (focus ? " detailed" : "")
         }
+        inert={loading}
+        data-gain={moment?.gain.path}
       >
         <Night path={active} branch={branch} selected={focus?.level} />
         <Hud
-          {...{ today, data }}
+          {...{ today, data, unknown }}
           back={focus ? home : undefined}
-          openCalendar={() => setCalendar(true)}
+          openCalendar={() => {
+            mark()
+            setCalendar(true)
+          }}
         />
+        {!focus && (
+          <nav className="shelf" aria-label="Records">
+            <button
+              disabled={unknown}
+              onClick={() => {
+                mark()
+                setJournal(true)
+              }}
+            >
+              Journal
+            </button>
+          </nav>
+        )}
         <AccountMenu state={state} ref={menu} />
         {focus && path ? (
           <main className="detail" ref={detail} {...swipeSession}>
@@ -317,6 +387,13 @@ export default function Page() {
                 data={data}
                 level={focus.level}
                 branch={branch}
+                kindled={
+                  moment?.gain.kind === "session" &&
+                  moment.gain.lit &&
+                  moment.gain.path === path
+                    ? moment.gain.branch
+                    : undefined
+                }
                 choose={selectBranch}
                 onReady={() => confirmation.current?.showModal()}
               />
@@ -337,13 +414,9 @@ export default function Page() {
             />
           </main>
         ) : (
-          <main
-            className="overview"
-            {...swipeSky}
-            inert={state.status === "loading" || state.status === "failed"}
-          >
+          <main className="overview" {...swipeSky}>
             <section className="paths" aria-label="Choose a skill">
-              {today &&
+              {!unknown &&
                 paths.map((p, i) => {
                   const side = ((i - index + 4) % 3) - 1
                   const current = data.level[p]
@@ -353,6 +426,9 @@ export default function Page() {
                         path={p}
                         side={side}
                         data={data}
+                        kindled={
+                          kindled?.path === p ? kindled.level : undefined
+                        }
                         choose={(n) =>
                           side
                             ? setCenter(p)
@@ -405,7 +481,24 @@ export default function Page() {
                 <ChevronRight />
               </button>
             </section>
-            {today && (
+            {unknown && (
+              <div className="explain seeking">
+                {state.status === "failed" ? (
+                  <button className="begin" onClick={state.reload}>
+                    <Knot />
+                    <span>Try again</span>
+                    <Knot />
+                  </button>
+                ) : (
+                  <button className="begin" disabled>
+                    <Knot />
+                    <Working>Loading progress</Working>
+                    <Knot />
+                  </button>
+                )}
+              </div>
+            )}
+            {!unknown && (
               <motion.div
                 key={active}
                 className="explain"
@@ -415,7 +508,7 @@ export default function Page() {
                 transition={{ duration: 0.35 }}
               >
                 {lock?.path === active ? (
-                  <p>
+                  <p className="sealed" key={lock.level}>
                     <LockKeyhole size={15} aria-hidden />{" "}
                     {
                       (active === "Strength"
@@ -448,6 +541,7 @@ export default function Page() {
         )}
         <Footer
           data={data}
+          unknown={unknown}
           active={today ? active : undefined}
           go={(p) => {
             setLock(null)
@@ -456,12 +550,21 @@ export default function Page() {
           }}
         />
         {calendar && today && (
-          <CalendarDialog
-            data={data}
-            today={today}
-            close={() => setCalendar(false)}
+          <CalendarDialog data={data} today={today} close={closeRecords} />
+        )}
+        {moment && isAscent(moment) && (
+          <Ascent
+            key={moment.id}
+            {...{ moment, data }}
+            openJournal={() => {
+              mark()
+              setMoment(null)
+              setJournal(true)
+            }}
+            close={() => setMoment(null)}
           />
         )}
+        {journal && !unknown && <Journal data={data} close={closeRecords} />}
       </div>
     </MotionConfig>
   )

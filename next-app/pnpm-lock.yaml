@@ -20,6 +20,9 @@ importers:
       '@fontsource-variable/source-sans-3':
         specifier: ^6.0.1
         version: 6.0.1
+      '@fontsource/modern-antiqua':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@neon/auth':
         specifier: ^0.10.0
         version: 0.10.0(@opentelemetry/api@1.9.1)(@types/react@19.3.4)(kysely@0.29.10)(nanostores@1.5.5)(next@16.5.3(@babel/core@7.29.21)(@opentelemetry/api@1.9.1)(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -424,6 +427,9 @@ packages:
 
   '@fontsource-variable/source-sans-3@6.0.1':
     resolution: {integrity: sha512-5bfe9YT3MvsDi9LvHMcdn3PtMjNrGPrV89g8k0+H39kuEr8n6hRVCd+LI21mY0FiVUKiSyBIOOWQolWzGbA22Q==}
+
+  '@fontsource/modern-antiqua@6.0.0':
+    resolution: {integrity: sha512-g4aMz2ikEVesg6xwvekWq4V7D2Bf8AoQP39n2CQvTPkkdPO/YTDi7OhLwFs0CyTbdxbXb1H8VhzDeytUGWrdNg==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3660,6 +3666,8 @@ snapshots:
   '@fontsource-variable/oswald@6.0.1': {}
 
   '@fontsource-variable/source-sans-3@6.0.1': {}
+
+  '@fontsource/modern-antiqua@6.0.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

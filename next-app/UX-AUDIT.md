@@ -119,3 +119,17 @@ The three-part header, plaque, descriptions and gauges stay as they were to matc
 - New accounts are not email-verified.
 - The live site's address is registered in Neon Auth's trusted domains. Sign-up and sign-in were tested there. Any other public address must be added the same way.
 - Image rights need review before a public release.
+
+## December 31, 2026: journal, calendar and motion
+
+Every screen was viewed at 320 × 568, 390 × 844, 844 × 390 and 1440 × 810 in Chromium and WebKit.
+
+| Finding | Change |
+| --- | --- |
+| Back left the app while the calendar or journal was open on the sky. | Back closes them. |
+| Closing the calendar, journal, quote or workout player lost the keyboard focus. | It returns to the button that opened them. |
+| Shortcuts such as Ctrl+A also turned a journal page. | Pages turn only on the plain key. |
+
+axe reports no accessibility problems on any screen. All 31 quotes fit their page at every size.
+
+Still open: not tested on a physical phone or with a screen reader.

@@ -27,6 +27,7 @@ export function Knot() {
         strokeWidth="4"
       />
       <path d="M11 23 17 17 28 28 33 23 28 18 17 29Z" />
+      <path className="spark" pathLength={1} d="M42 1H33L12 22.8 33 45H42" />
     </svg>
   )
 }
@@ -67,12 +68,15 @@ export function Gauge({
 export function Hud({
   data,
   today,
+  unknown,
   openCalendar,
   back,
 }: {
   data: Progress
   // Empty until this device's date is known.
   today: string
+  // Set until the saved progress has arrived.
+  unknown: boolean
   openCalendar: () => void
   back?: () => void
 }) {
@@ -82,7 +86,7 @@ export function Hud({
   const done = sessionsDone(data)
   const date = today && dateText(new Date(today + "T12:00:00"))
   return (
-    <header className="hud">
+    <header className={"hud" + (unknown ? " seeking" : "")}>
       <h1 className="page-title">Highroad</h1>
       {back && (
         <button className="back" onClick={back} aria-label="Back to skills">
@@ -114,12 +118,12 @@ export function Hud({
         </span>
         <span className="stat">
           <small>Level</small>
-          <b>{level}</b>
+          <b className="figure">{level}</b>
           <Gauge value={earned} total={total + 2} />
         </span>
         <span className="stat">
           <small>Sessions</small>
-          {done}
+          <span className="figure">{done}</span>
         </span>
         <Knot />
       </button>
@@ -128,15 +132,17 @@ export function Hud({
 }
 export function Footer({
   data,
+  unknown,
   active,
   go,
 }: {
   data: Progress
+  unknown: boolean
   active?: Path
   go: (path: Path) => void
 }) {
   return (
-    <footer>
+    <footer className={unknown ? "seeking" : undefined}>
       <nav aria-label="Skills">
         {(["Books", "Strength", "Yoga"] as Path[]).map((p) => {
           // The three stars of the current level, or the three open books.
@@ -161,7 +167,7 @@ export function Footer({
               }
             >
               <small>{p}</small>
-              <b>{count}/3</b>
+              <b className="figure">{count}/3</b>
               <Gauge tone={p} value={count} total={3} />
             </button>
           )

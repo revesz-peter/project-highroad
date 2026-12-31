@@ -113,6 +113,11 @@ export function fromWeeks(
 // group in an expanded catalog.
 export function normalizeProgress(saved: Progress | WeeklyProgress): Progress {
   let data: Progress
+  // A test version kept quotes here. The server does not accept them.
+  if ("pages" in saved) {
+    saved = { ...saved }
+    delete (saved as { pages?: unknown }).pages
+  }
   if ("weeks" in saved) {
     const { weeks, schedule, ...rest } = saved
     void schedule
@@ -438,6 +443,25 @@ export function monthDays(data: Progress, month: number) {
   })
 }
 
+// The app is made for 2027, so the calendar and the journal start there. Later
+// years follow by themselves, and anything done earlier stays within reach.
+export const startYear = 2027
+export function journalYear(today: string) {
+  return Math.max(startYear, Number(today.slice(0, 4)))
+}
+
+// Every day with something finished, oldest first. Each is a journal page.
+export function doneDays(data: Progress) {
+  return [
+    ...new Set(data.journal.filter((s) => s.done).map((s) => s.date)),
+  ].sort()
+}
+export function sessionName({ path, level, branch, mode }: Session) {
+  return path === "Books"
+    ? levels.Books[level].name
+    : planFor(path, branch, level, mode ?? "Mixed")!.name
+}
+
 // The month of the earliest finished session, or undefined.
 export function firstMonth(data: Progress) {
   const first = data.journal
@@ -559,4 +583,53 @@ export function levelStep(
       : "locked"
   if (needsTest(data, path, level)) return "test"
   return target === levels[path].length ? "end" : "advance"
+}
+
+// What a change earned, for the message on screen. Undoing earns nothing.
+export type Gain = {
+  kind: "level" | "book" | "test" | "session"
+  path: Path
+  // The level reached, or the level or book worked on.
+  level: number
+  branch: number
+  // Whether a new star was lit.
+  lit: boolean
+}
+export function gained(before: Progress, after: Progress): Gain | undefined {
+  for (const path of ["Strength", "Yoga"] as const)
+    if (after.level[path] > before.level[path])
+      return {
+        kind: "level",
+        path,
+        level: after.level[path],
+        branch: 0,
+        lit: true,
+      }
+  if (after.read.length > before.read.length) {
+    const book = after.read.at(-1)!
+    return {
+      kind: "book",
+      path: "Books",
+      level: book,
+      branch: book % 3,
+      lit: true,
+    }
+  }
+  if ((after.maxTests?.length ?? 0) > (before.maxTests?.length ?? 0))
+    return {
+      kind: "test",
+      path: "Strength",
+      level: after.level.Strength,
+      branch: 0,
+      lit: false,
+    }
+  if (sessionsDone(after) <= sessionsDone(before)) return
+  const { path, level, branch } = after.journal.filter((s) => s.done).at(-1)!
+  return {
+    kind: "session",
+    path,
+    level,
+    branch,
+    lit: path !== "Books" && !branchesDone(before, path, level)[branch],
+  }
 }

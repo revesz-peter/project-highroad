@@ -18,6 +18,7 @@ import {
   storageKey,
   type Progress,
 } from "./planner"
+import { Alarm, Working } from "./effects"
 import { Profile, type Account } from "./profile"
 
 const auth = createAuthClient()
@@ -57,19 +58,23 @@ const actions: Record<Mode, string> = {
   forgot: "Email me a code",
   reset: "Save password and sign in",
 }
+const doing: Record<Mode, string> = {
+  signin: "Signing in",
+  signup: "Creating account",
+  forgot: "Sending code",
+  reset: "Saving password",
+}
 const problems: Record<string, string> = {
-  INVALID_EMAIL_OR_PASSWORD: "That email and password don’t match.",
-  USER_ALREADY_EXISTS:
-    "This email already has an account. Enter its password to sign in.",
+  INVALID_EMAIL_OR_PASSWORD: "Wrong email or password.",
+  USER_ALREADY_EXISTS: "You already have an account. Sign in.",
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL:
-    "This email already has an account. Enter its password to sign in.",
-  INVALID_PASSWORD: "Your current password isn’t right.",
-  INVALID_OTP: "That code isn’t right. Check the latest email.",
-  OTP_EXPIRED: "That code expired. Request a new one.",
-  TOO_MANY_ATTEMPTS: "Too many attempts. Request a new code.",
+    "You already have an account. Sign in.",
+  INVALID_PASSWORD: "That isn’t your current password.",
+  INVALID_OTP: "Wrong code.",
+  OTP_EXPIRED: "This code has expired.",
+  TOO_MANY_ATTEMPTS: "Too many tries. Get a new code.",
   PASSWORD_TOO_SHORT: "Use at least 8 characters.",
-  INVALID_ORIGIN:
-    "Sign-in isn’t enabled for this web address. Your progress is still saved on this device.",
+  INVALID_ORIGIN: "Sign-in isn’t available at this address.",
 }
 
 function remember(signedIn: boolean) {
@@ -270,6 +275,8 @@ export function AccountMenu({
       localStorage.setItem(sessionKey, Date.now().toString())
     } catch {}
     window.location.reload()
+    // Stay busy until the page is gone.
+    return new Promise<never>(() => {})
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -305,13 +312,11 @@ export function AccountMenu({
       if (failed(result.error)) return
       const check = await fetch("/api/auth/get-session", { cache: "no-store" })
       if (!check.ok || !(await check.json())?.user) {
-        setMessage(
-          "Your browser blocked the sign-in cookie. Allow cookies for this site, then sign in."
-        )
+        setMessage("Allow cookies to sign in.")
         setMode("signin")
         return
       }
-      refresh()
+      await refresh()
     })
   }
   function failed(error: { code?: string; message?: string } | null) {
@@ -320,7 +325,7 @@ export function AccountMenu({
     setMessage(
       problems[error.code ?? ""] ||
         error.message ||
-        "Something went wrong. Please try again."
+        "That didn’t work. Try again."
     )
     return true
   }
@@ -336,10 +341,7 @@ export function AccountMenu({
       const answer = (cause as { error?: { code?: string; message?: string } })
         .error
       if (answer?.code || answer?.message) failed(answer)
-      else
-        setMessage(
-          "Can’t reach the server. Check your connection and try again."
-        )
+      else setMessage("No connection.")
     } finally {
       setBusy(false)
     }
@@ -367,7 +369,7 @@ export function AccountMenu({
   }
   function signOut() {
     void attempt(async () => {
-      if (!failed((await auth.signOut()).error)) refresh()
+      if (!failed((await auth.signOut()).error)) await refresh()
     })
   }
   function change(next: Mode) {
@@ -389,34 +391,40 @@ export function AccountMenu({
           dialog.current?.showModal()
         }}
         aria-label={
-          account ? "Profile" : issue ? "Account unavailable" : "Sign in"
+          account
+            ? "Profile"
+            : issue
+              ? "Account unavailable"
+              : status === "loading"
+                ? "Account"
+                : "Sign in"
         }
       >
         {issue ? (
           <CloudAlert size={18} />
         ) : account ? (
           "Profile"
-        ) : status === "loading" ? (
-          "…"
-        ) : (
+        ) : status === "loading" ? null : (
           "Sign in"
         )}
       </button>
       {issue && (
         <div className="sync-error" role="alert">
           {status === "conflict"
-            ? "Session or saved progress changed. Your edits are unsaved."
+            ? "Changed on another device. Last change not saved."
             : status === "failed"
-              ? "Could not load your account."
-              : "Progress is unsaved."}{" "}
-          <button onClick={status === "offline" ? flush : reload}>
-            {status === "offline" ? "Retry" : "Reload"}
-          </button>
+              ? "Progress didn’t load."
+              : "Not saved."}{" "}
+          {status !== "failed" && (
+            <button onClick={status === "offline" ? flush : reload}>
+              {status === "offline" ? "Retry" : "Reload"}
+            </button>
+          )}
         </div>
       )}
       {status === "localError" && (
         <div className="sync-error" role="alert">
-          Browser storage unavailable. Changes may not persist.
+          Progress can’t be saved in this browser.
         </div>
       )}
       <dialog
@@ -552,10 +560,10 @@ export function AccountMenu({
                   )}
                 </>
               )}
-              {message && <p role="alert">{message}</p>}
+              {message && <Alarm>{message}</Alarm>}
               <div className="actions">
                 <button className="primary" type="submit" disabled={busy}>
-                  {busy ? "One moment…" : actions[mode]}
+                  {busy ? <Working>{doing[mode]}</Working> : actions[mode]}
                 </button>
                 <button
                   type="button"
@@ -584,7 +592,7 @@ export function AccountMenu({
               </div>
             </form>
           )}
-          {message && (account || needsChoice) && <p role="alert">{message}</p>}
+          {message && (account || needsChoice) && <Alarm>{message}</Alarm>}
         </div>
       </dialog>
     </>

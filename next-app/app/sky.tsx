@@ -15,6 +15,7 @@ import {
 } from "./planner"
 import { maps, project, hitRegions } from "./maps"
 import { approach } from "./sets"
+import { Burst } from "./effects"
 import { Sigil } from "./sigils"
 
 const glide = { duration: 0.58, ease: [0.23, 0.65, 0.25, 1] as const }
@@ -22,11 +23,14 @@ export function Constellation({
   path,
   data,
   side,
+  kindled,
   choose,
 }: {
   path: Path
   data: Progress
   side: number
+  // A star that was just reached.
+  kindled?: number
   choose: (index: number) => void
 }) {
   const { points, links } = maps[path]
@@ -83,7 +87,11 @@ export function Constellation({
           .filter(([a, b]) => earned(a) && earned(b))
           .map(([a, b]) => (
             <motion.line
-              className="charged"
+              className={
+                "charged" +
+                (kindled === Math.max(a, b) && !side ? " igniting" : "")
+              }
+              pathLength={1}
               key={a + "-" + b}
               initial={false}
               animate={{
@@ -138,6 +146,7 @@ export function Constellation({
                 animationDelay: -i * 1.72 + "s",
               }}
             />
+            {kindled === i && !side && <Burst />}
             {checkpoint && !side && (
               <span className="test-marker" aria-hidden />
             )}
@@ -170,10 +179,13 @@ export function BranchTree({
   level,
   branch,
   data,
+  kindled,
   choose,
   onReady,
 }: {
   onReady: () => void
+  // The star lit a moment ago.
+  kindled?: number
   path: Path
   level: number
   branch: number
@@ -331,6 +343,7 @@ export function BranchTree({
               style={{ width: "1em", animationDelay: -i * 1.72 + "s" }}
             />
             {done[i] && <span className="wave" />}
+            {kindled === i && <Burst />}
             <span className="branch-name">
               {done[i] && <Check size={14} />}
               {names[i]}

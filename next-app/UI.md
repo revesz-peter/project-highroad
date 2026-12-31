@@ -43,7 +43,15 @@ Oswald is the display face for names, numbers and actions. Source Sans 3 is for 
 - **Link** (`.link`): text only, for the less common choice.
 - **Sheet** (`.sheet`): black, double silver line, close at the top right.
 - **Character sheet** (`.character`): the profile. A ruled line of three numbers, then one gauge per skill.
-- **Month calendar** (`.calendar`): numbered diamonds filled with the skill colors, split when a day had several. Colors live on `.calendar` as `--strength`, `--yoga` and `--books`.
+- **Loading**: never a full-screen loader. The sky stays, light searches through the empty gauges, numbers stay hidden, and the action bar itself is busy.
+- **Busy button** (`Working`): matte and flat, with one pale line running through its knotwork. No glow. The words say what is happening, such as "Signing in". Never "One moment".
+- **Error** (`Alarm`): a matte dark-red band whose diamond splits. No shine, glow or shake. Red is only for errors. The text is one short line.
+- **Progress banner** (`MomentBanner`): as in the game, white capitals written straight onto the top of the screen, fading in from left to right. "STRENGTH INCREASED TO 2" has Level Progress, the pale header gauge and the new level below. No box, lines or buttons. It never blocks a tap.
+- **Scene** (`Ascent`): only for the first thing finished on a day, to show its quote. It waits for Continue.
+- **Journal** (`.journal`): a book as in the game. Worn dark cover, torn and stained parchment, the left half leaning, Modern Antiqua for the game's rounded letters. A centered heading, then plain text. No ornaments, initials or page numbers. The blurred world behind it and a bar with Turn Pages and Close below. Two pages on wide screens, one on phones.
+- **Motion**: long, soft landings with `cubic-bezier(0.16, 1, 0.3, 1)`, blur into focus, no bounce or shake. Gauges fill linearly. Reduced motion drops particles and travel.
+- Reduced motion keeps every message and drops the movement.
+- **Month calendar** (`.calendar`): plain numbers. Days with sessions become diamonds in the skill colors, split when a day had several. One line below shows the month's totals, or the chosen day. Colors live on `.calendar` as `--strength`, `--yoga` and `--books`.
 - **Gauge**: silver ends, recessed track. Zero is truly empty.
 - **Diamonds**: checks, session position and MAX levels. Filled gold means earned.
 
