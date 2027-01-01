@@ -12,7 +12,8 @@ import {
 } from "motion/react"
 import { ChevronLeft, ChevronRight, LockKeyhole } from "lucide-react"
 import { useSwipe } from "./use-swipe"
-import { AccountMenu, useProgress, type AccountHandle } from "./account"
+import { AccountMenu, type AccountHandle } from "./account"
+import { useProgress } from "./use-progress"
 import { CalendarDialog } from "./calendar"
 import {
   Ascent,
@@ -136,6 +137,11 @@ export default function Page() {
   const [journal, setJournal] = useState(false)
   const [lock, setLock] = useState<{ path: Path; level: number } | null>(null)
   const [focus, setFocus] = useState<Focus | null>(null)
+  useEffect(() => {
+    // Keeps the app on this device, so it opens without a connection.
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator)
+      navigator.serviceWorker.register("/sw.js").catch(() => {})
+  }, [])
   useEffect(() => {
     function tick() {
       setToday(dateKey(new Date()))

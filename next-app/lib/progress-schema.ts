@@ -129,8 +129,9 @@ const weekly = z
         )
       )
   )
+export const progressSchema = z.union([progress, weekly])
 export const updateSchema = z.strictObject({
   account: z.uuid(),
   revision: z.number().int().nonnegative(),
-  progress: z.union([progress, weekly]),
+  progress: progressSchema,
 })

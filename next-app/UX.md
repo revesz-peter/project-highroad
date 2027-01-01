@@ -55,8 +55,12 @@ An account is optional and only adds sync.
 - **Profile** reads like a character sheet: name, level, sessions, books, the three skills and the best MAX results. Name, password, download and sign out are links below. A password change signs out other devices once their cached session ends.
 - **Calendar** opens by tapping the top bar, and from the profile. No separate link. One month at a time, by swipe or arrows, up to December. The app is made for 2027: until then the calendar opens on January 2027, and earlier months stay reachable.
 - **Journal** opens from its link on the sky. Every day with a finished session has a page: the date, what was done and the quote. Days without one have no page and show no quote. Nothing has to be saved by hand. Undoing the day's only session removes its page.
-- **Not available**: Neon Auth can't change an email address, and its delete-account endpoint answers 404. Deleting an account needs its own server route.
-- **Server unreachable**: guests carry on. Someone signed in sees a reload message, so guest data is never mistaken for theirs.
+- **Restore from file** reads a download from this app, compares both versions and asks before replacing anything. **Delete account** asks for the password.
+- **Confirm your email** appears after sign-up when the server requires it. Signing in unconfirmed sends a new code.
+- **Not available**: Neon Auth can't change an email address.
+- **No connection**: the app opens and saves as usual. Someone signed in sees one calm line, "Not synced. Saved on this device.", only while something waits. It never moves the Start button, and during a session only the cloud icon shows it. A device that has never loaded the account says the progress didn't load, so guest data is never mistaken for theirs.
+- **Session ended** with changes waiting: training goes on, and the line offers Sign in. Leaving without saving takes two taps.
+- **Two versions**: when this device and the account both changed, a window shows what only one of them has. One must be chosen.
 
 ## Wording
 

@@ -35,6 +35,7 @@ import {
   journalYear,
 } from "../app/planner"
 import { quoteOf } from "../app/quotes"
+import { copyKey, copyOf, readCopy, reconcile, summary } from "../app/sync"
 import { books, pattern, strength } from "../app/plans"
 
 const key = "2026-12-28"
@@ -1050,4 +1051,44 @@ test("a day with a finished session gets a journal page and its quote", () => {
   assert.ok(!("pages" in normalizeProgress({ ...data, pages: [] } as Progress)))
   assert.equal(journalYear("2026-12-31"), 2027)
   assert.equal(journalYear("2028-02-01"), 2028)
+})
+
+test("changes made offline are sent, or the person is asked", () => {
+  const account = { id: "a", email: "a@example.com", name: "A" }
+  const saved = { account, revision: 4, progress: initial }
+  const copy = copyOf(saved)
+  assert.equal(copy.unsent, false)
+  assert.equal(reconcile(null, saved), "take")
+  assert.equal(reconcile(copy, { ...saved, revision: 9 }), "take")
+  const mine = { ...copy, unsent: true }
+  assert.equal(reconcile(mine, saved), "send")
+  assert.equal(reconcile(mine, { ...saved, revision: 5 }), "ask")
+  // Another account's waiting changes never reach this one.
+  const other = { ...saved, account: { ...account, id: "b" } }
+  assert.equal(reconcile(mine, other), "take")
+})
+
+test("a device copy is only read back for its own account", () => {
+  const account = { id: "a", email: "a@example.com", name: "A" }
+  const progress = saveSession(initial, "Yoga", 1, key, log)
+  const copy = { account, revision: 2, progress, unsent: true }
+  const store = new Map([[copyKey("a"), JSON.stringify(copy)]])
+  const storage = { getItem: (k: string) => store.get(k) ?? null }
+  assert.deepEqual(readCopy(storage, "a"), copy)
+  assert.equal(readCopy(storage, "1"), null)
+  assert.equal(readCopy(storage, null), null)
+  store.set(copyKey("b"), JSON.stringify(copy))
+  assert.equal(readCopy(storage, "b"), null)
+  store.set(copyKey("a"), "broken")
+  assert.equal(readCopy(storage, "a"), null)
+})
+
+test("two versions are told apart by what only one of them has", () => {
+  const yoga = saveSession(initial, "Yoga", 0, key, log)
+  const both = saveSession(yoga, "Yoga", 1, key, log)
+  assert.match(
+    summary(both, yoga),
+    /^Level 1, 2 sessions\. Only here: .+ on Dec 28\.$/
+  )
+  assert.equal(summary(yoga, both), "Level 1, 1 session.")
 })

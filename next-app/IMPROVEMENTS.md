@@ -1,46 +1,75 @@
-# Highroad development order
+# Highroad roadmap
 
-Keep the constellation view focused on choosing a skill. Put details where they help someone finish a session. Each step should leave the existing calendar, MAX records and level history usable.
+Highroad trains the body (Strength, Yoga) and the mind (Books). To become a complete self-improvement app it still needs small daily habits, personal goals and a regular look back.
 
-## Now available
+## Rules that stay
 
-- The sword, lotus and book each have 30 stars. The level list previews locked sessions and reading prompts. Exercise checks and logged sets illuminate the approach to each branch.
-- Strength supports optional weight and rep records by movement, program, side and ladder rung. A previous matching workout is available inside the exercise.
-- Any skill counts on any day, and a calendar shows what was done. The sky opens on the skill last looked at. The player keeps the screen on, starts the rest after each logged set and signals when it ends.
-- The profile is a character sheet with name, password, data download and best MAX results. Guests start without waiting for the server.
-- The Strength home shortcut resumes an unfinished branch. Side selection and the rest deadline persist on reload. Test on a physical phone and with a disposable signed-in account before release.
+- The Skyrim look, with one clear next step on every screen.
+- Nothing is scheduled, no day is marked as missed, and there are no streaks to lose.
+- Everything except sync works without an account.
+- Use each stage for a week or two before starting the next. Drop what isn't used.
 
-## Recommended next · 30 December 2026
+## Stage 1 · Something to rely on daily
 
-Ordered by how much each one helps on a normal training day.
+| Step                                                    | State                                                                                 |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Separate test database                                  | Done. `pnpm dev:test`                                                                 |
+| Open and save without a connection, sync later          | Done                                                                                  |
+| Choose a version when two devices disagree              | Done                                                                                  |
+| Delete the account, restore from a downloaded file      | Done                                                                                  |
+| Confirm the email at sign-up                            | Built and tested. Switched off in production: see [README](README.md#account-storage) |
+| A full week on a real phone, with a screen reader check | Open. Needs a person                                                                  |
 
-1. **Train offline.** The app installs to the home screen, but still needs a connection to open. Cache the app, cues and photos, and queue changes until the connection returns. This covers item 5 below.
-2. **Suggest the next weight.** Use the sets already logged. This is item 1 below.
-3. **A level-up moment.** The constellation line ignites, the new star flares and the level number rolls over, with an optional sound. Skip travel under reduced motion.
-4. **A weekly letter.** An opt-in Sunday email: sessions done, stars earned, what opens next. Neon only sends account codes, so this one needs an email service such as Resend, a schedule, a stored opt-in and an unsubscribe link.
-5. **Finish the account.** Confirm the email at sign-up, and add deletion through our own server route, because Neon's endpoint isn't available.
+Done when a whole workout in airplane mode is saved to the account afterwards.
 
-## Next release · Training history
+## Stage 2 · Training that adapts
 
-1. **Use recorded results to guide the next session.** Offer a same-load repeat when reps fell short or a side was missed. Let the user opt into a lighter week. Ask about form and recovery before suggesting any increase. Never infer readiness from attendance.
-2. **Improve readability during a set.** Offer an optional single-exercise view with larger type, a visible timer and the current side. Keep the full list one tap away.
-3. **Remember easier alternatives.** Allow a lifter to replace a swing with a deadlift or an overhead press with a floor press. Store the performed movement and its dose, and show both on review. Let users switch back on the next visit. Recalculate the session estimate from the chosen exercises.
-4. **Make MAX records correctable.** Allow editing a mistyped result without changing rank. Compare only the same exercise, weight and effort type. Suggest the previously chosen test and show the last comparable result. A corrected score should update the comparison without creating a duplicate milestone.
+1. **Next weight.** Suggest more, the same or less, from the logged sets and how hard they felt. The lifter always decides. Never infer readiness from attendance.
+2. **Swaps.** Replace an exercise that hurts or needs missing equipment, and remember it. Store the movement that was done. Recalculate the time.
+3. **Session length.** 30, 45 or 60 minutes. Keep the warm-up, the main lift and rest. Remove optional work first.
+4. **Yoga and Books.** Breathing cues, and the page where reading stopped.
+5. **Fix mistakes.** Correct a wrong MAX result or a session on the wrong day, without changing rank.
 
-## Second release · Improve daily use
+Done when a month of training needs no notes outside the app.
 
-5. **Make phone sessions reliable offline.** Cache the active session, cues and media. Keep unsynced changes separate by account, retry safely and show conflicts before replacing newer progress. Test airplane mode, reload, reconnect and sign-out.
-6. **Finish the local movement library.** Prioritize the clean catch, reverse lunge, suitcase march and swing reset. Replace partial photo examples with matching licensed sequences. Keep movement paths for handoffs. Have a qualified coach check cues and substitutions. Complete the image rights review before public distribution.
-7. **Offer shorter and longer workouts.** Build 30, 45 and 60 minute versions using the saved movements and actual session durations. Preserve warm-up, recovery and the main lift. Remove optional work first. Keep speed and max effort separate from the clock.
+## Stage 3 · The rest of life
 
-## Third release · Expand the other paths
+| Need       | In the game's terms | How it works                                                                                        |
+| ---------- | ------------------- | --------------------------------------------------------------------------------------------------- |
+| Habits     | Active Effects      | Up to three small daily ones. One tap each.                                                         |
+| Goals      | Quests              | Up to three personal ones, each with a few steps. Finishing one shows "Quest completed" at the top. |
+| Reflection | Journal             | One optional line below the day's quote.                                                            |
 
-8. **Improve Yoga and Books.** Add optional breathing cues and saved pose variations to Yoga. Resume Books from a saved page or chapter and remember it across reading sessions. Use the same simple level controls.
-9. **Personalize the starting plan.** Ask only about available equipment, experience, session length and reading interests. Let users skip setup or revise choices later. Keep previous achievements intact when a preference changes.
+Habits and quests share one screen, opened from a link beside Journal. They never raise a level. The sky keeps its three constellations.
+
+Done when a normal day takes under a minute, apart from training and reading.
+
+## Stage 4 · Looking back
+
+1. **Progress.** Simple lines for weights, MAX results and sessions per month, in the profile.
+2. **Monthly page.** The journal adds what was done, what improved and one question for next month.
+3. **Year page.** The same for all of 2027.
+4. **Reminders.** Off by default. One phone notification at a chosen time, or a Sunday email. On iPhone, notifications need the app on the home screen.
+
+Done when three months of change can be seen within ten seconds.
+
+## Stage 5 · Opening it to others
+
+1. **First start.** Three skippable questions: equipment, experience, time.
+2. **Safety.** A qualified coach checks the exercises, cues and swaps.
+3. **Rights.** Check every photo, and the name and look: Skyrim's style belongs to Bethesda.
+4. **Legal and support.** Privacy page, terms and a contact address.
+5. **Running it.** Error alerts and tested backups.
+6. **App stores and payment.** Only if people keep using it after a month.
+
+## Left out on purpose
+
+Calorie counting, social feeds, leaderboards, an AI chat coach, and more than three habits or quests. A web app can't read Apple Health.
 
 ## Checks for every release
 
 - A lifter can complete a session with one hand, review it after reload and return to the correct level.
-- A locked arrow identifies what remains. An unlocked arrow never grants credit by itself.
-- Strength and Yoga can be followed entirely in the app. Test keyboard navigation, reduced motion and narrow screens.
-- Run the planner tests, TypeScript, lint and a production build. Exercise account sync when changing saved data.
+- A locked arrow says what remains. An unlocked arrow never grants credit by itself.
+- Strength and Yoga can be followed entirely in the app, also with the connection off.
+- Keyboard, reduced motion and narrow screens work.
+- Tests, types, lint and a production build pass. Account sync is exercised when saved data changes.

@@ -34,7 +34,10 @@ Read before changing the interface:
 | `app/hud.tsx`                                           | Header rail, bottom bar                                                    |
 | `app/sky.tsx`, `app/maps.ts`, `app/sigils.tsx`          | Constellations, session stars, star field                                  |
 | `app/practice.tsx`, `app/guided-session.tsx`            | Session page and step-by-step player                                       |
-| `app/account.tsx`                                       | Progress loading and saving, account dialog                                |
+| `app/account.tsx`                                       | Account dialog: sign in, two versions, messages                            |
+| `app/use-progress.ts`, `app/sync.ts`                    | Loading, saving and syncing progress. `sync.ts` holds the pure rules       |
+| `app/sw.js/route.ts`                                    | Service worker: opens the app without a connection                         |
+| `app/api/account/route.ts`                              | Deletes an account                                                         |
 | `app/effects.tsx`                                       | Busy buttons, errors, star bursts, the progress banner and the level scene |
 | `app/workout-aids.ts`                                   | Screen wake lock, rest sound and vibration                                 |
 | `app/profile.tsx`                                       | Signed-in profile: character sheet, name, password, download               |
@@ -50,7 +53,7 @@ Read before changing the interface:
 
 ### Commands
 
-`pnpm dev`, `pnpm dev:phone` (reachable over Wi-Fi), `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm build`.
+`pnpm dev`, `pnpm dev:test` (test database), `pnpm dev:phone` (reachable over Wi-Fi), `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm build`.
 
 Run test, typecheck and lint after every change. For interface changes, also check 320 × 640, 390 × 844, 844 × 390 and 1440 × 810.
 
@@ -61,10 +64,11 @@ Run test, typecheck and lint after every change. For interface changes, also che
 - Quotes must be word for word from a public-domain translation. _The Daily Stoic_ is under copyright, so never copy from it.
 - Never tie a skill to a weekday. Saved weeks from v4 and older are converted by `fromWeeks`.
 - Rank changes only through `advanceLevel`. Swipes and arrows never grant credit.
+- Progress is kept on the device before it is sent. Never show "saved" for something only held in memory.
 - Guests must be able to use everything except sync, even when the server is down.
 - `lib/random-uuid.ts` must be imported before `@neon/auth/next`. Without it the app crashes on a phone over http.
 - The Neon auth client throws rejected requests. Read the server's code from `error.error.code`.
 - The local http bridge must never apply to https or public hosts.
-- `.env.local` points at the production Neon branch. Delete any test account you create.
+- `.env.local` points at the production Neon branch. Test with `pnpm dev:test`, which uses the `test` branch and its own accounts. Never create test accounts in production.
 - Pictures in `public/guides` are WebP, at most 1000px. Phones cache them for a month, so give a changed picture a new name.
 - `STRENGTH.md` and `TRAINING.md` hold the training research. Read them before editing exercises.

@@ -11,38 +11,20 @@ import {
   type Ref,
 } from "react"
 import { Eye, EyeOff, CloudAlert, X } from "lucide-react"
-import {
-  initial,
-  normalizeProgress,
-  readProgress,
-  storageKey,
-  type Progress,
-} from "./planner"
+import { initial, type Progress } from "./planner"
 import { Alarm, Working } from "./effects"
-import { Profile, type Account } from "./profile"
+import { Profile } from "./profile"
+import { summary } from "./sync"
+import type { useProgress } from "./use-progress"
 
 const auth = createAuthClient()
-type Status =
-  | "loading"
-  | "guest"
-  | "choose"
-  | "saved"
-  | "saving"
-  | "offline"
-  | "conflict"
-  | "failed"
-  | "localError"
-const sessionKey = "highroad.session-change"
-// Set while this browser is signed in, so an outage never shows guest data as
-// the account's. Without it, guests keep training when the server is down.
-const signedInKey = "highroad.signed-in"
-
-type Mode = "signin" | "signup" | "forgot" | "reset"
+type Mode = "signin" | "signup" | "forgot" | "reset" | "verify"
 const titles: Record<Mode, string> = {
   signin: "Sign in",
   signup: "Create account",
   forgot: "Reset password",
   reset: "Enter your code",
+  verify: "Confirm your email",
 }
 const intros: Record<Mode, string> = {
   signin: "Pick up your progress on this device.",
@@ -51,18 +33,21 @@ const intros: Record<Mode, string> = {
   forgot: "We’ll email you a code to set a new password.",
   reset:
     "We only send a code if this email already has an account. Nothing after a few minutes? Check spam, or go back and create an account.",
+  verify: "We’ve emailed you a code. Nothing after a few minutes? Check spam.",
 }
 const actions: Record<Mode, string> = {
   signin: "Sign in",
   signup: "Create account",
   forgot: "Email me a code",
   reset: "Save password and sign in",
+  verify: "Confirm and sign in",
 }
 const doing: Record<Mode, string> = {
   signin: "Signing in",
   signup: "Creating account",
   forgot: "Sending code",
   reset: "Saving password",
+  verify: "Confirming",
 }
 const problems: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: "Wrong email or password.",
@@ -77,168 +62,6 @@ const problems: Record<string, string> = {
   INVALID_ORIGIN: "Sign-in isn’t available at this address.",
 }
 
-function remember(signedIn: boolean) {
-  try {
-    if (signedIn) localStorage.setItem(signedInKey, "1")
-    else localStorage.removeItem(signedInKey)
-  } catch {}
-}
-
-export function useProgress() {
-  const [data, setData] = useState(initial)
-  const [account, setAccount] = useState<Account | null>(null)
-  const [status, setStatus] = useState<Status>("loading")
-  const revision = useRef(0)
-  const pending = useRef<Progress | null>(null)
-  const writing = useRef(false)
-  const [guest, setGuest] = useState(initial)
-  useEffect(() => {
-    let active = true
-    async function load() {
-      let local = true
-      let localData = initial
-      let signedIn = false
-      try {
-        signedIn = !!localStorage.getItem(signedInKey)
-        localData = readProgress(localStorage)
-      } catch {
-        local = false
-      }
-      // Guests start on their own data at once. The answer below only matters
-      // if this browser turns out to be signed in.
-      const early = local && !signedIn
-      if (early) {
-        setData(localData)
-        setStatus("guest")
-      }
-      try {
-        // A dead connection shouldn't hold the app on its loading state.
-        const r = await fetch("/api/progress", {
-          cache: "no-store",
-          signal: AbortSignal.timeout(12000),
-        })
-        if (!active) return
-        if (r.status === 401) {
-          remember(false)
-          if (early) return
-          setData(localData)
-          setStatus(local ? "guest" : "localError")
-          return
-        }
-        if (!r.ok) throw Error()
-        const state = await r.json()
-        if (!active) return
-        // A guest may have trained while the answer was on its way.
-        if (early) localData = readProgress(localStorage)
-        setGuest(localData)
-        remember(true)
-        setAccount(state.account)
-        revision.current = state.revision
-        setData(normalizeProgress(state.progress ?? initial))
-        setStatus(!state.progress && localData !== initial ? "choose" : "saved")
-      } catch {
-        if (!active || early) return
-        if (signedIn) return setStatus("failed")
-        setData(localData)
-        setStatus(local ? "guest" : "localError")
-      }
-    }
-    void load()
-    function sync(e: StorageEvent) {
-      if (e.key === sessionKey) window.location.reload()
-    }
-    function warn(e: BeforeUnloadEvent) {
-      if (writing.current || pending.current) {
-        e.preventDefault()
-        e.returnValue = true
-      }
-    }
-    window.addEventListener("beforeunload", warn)
-    window.addEventListener("storage", sync)
-    return () => {
-      active = false
-      window.removeEventListener("storage", sync)
-      window.removeEventListener("beforeunload", warn)
-    }
-  }, [])
-  useEffect(() => {
-    if (status !== "guest") return
-    function refresh(e: StorageEvent) {
-      if (e.key === storageKey) {
-        try {
-          setData(readProgress(localStorage))
-        } catch {
-          setStatus("localError")
-        }
-      }
-    }
-    window.addEventListener("storage", refresh)
-    return () => window.removeEventListener("storage", refresh)
-  }, [status])
-  async function flush() {
-    if (writing.current || !account) return
-    writing.current = true
-    setStatus("saving")
-    try {
-      while (pending.current) {
-        const snapshot: Progress = pending.current
-        const result = await fetch("/api/progress", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            account: account.id,
-            revision: revision.current,
-            progress: snapshot,
-          }),
-        })
-        if ([401, 403, 409].includes(result.status)) {
-          setStatus("conflict")
-          return
-        }
-        if (!result.ok) throw Error()
-        revision.current = (await result.json()).revision
-        if (pending.current === snapshot) pending.current = null
-      }
-      setStatus("saved")
-    } catch {
-      setStatus("offline")
-    } finally {
-      writing.current = false
-    }
-  }
-  function save(next: Progress) {
-    if (status === "loading" || status === "failed" || status === "conflict")
-      return
-    setData(next)
-    if (!account) {
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(next))
-        setStatus("guest")
-      } catch {
-        setStatus("localError")
-      }
-      return
-    }
-    pending.current = next
-    void flush()
-  }
-  function reload() {
-    pending.current = null
-    window.location.reload()
-  }
-  return {
-    data,
-    save,
-    account,
-    setName: (name: string) =>
-      setAccount((current) => current && { ...current, name }),
-    status,
-    guest,
-    flush,
-    reload,
-  }
-}
-
 type State = ReturnType<typeof useProgress>
 export type AccountHandle = { signup: () => void }
 export function AccountMenu({
@@ -248,7 +71,7 @@ export function AccountMenu({
   state: State
   ref?: Ref<AccountHandle>
 }) {
-  const { data, status, account, setName, guest, save, flush, reload } = state
+  const { data, status, account, guest, save, rival, settle } = state
 
   const dialog = useRef<HTMLDialogElement>(null)
   const [revealed, setRevealed] = useState(false)
@@ -264,19 +87,28 @@ export function AccountMenu({
   const signup = mode === "signup"
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState("")
-  const needsChoice = status === "choose"
-  const issue =
-    status === "offline" || status === "conflict" || status === "failed"
+  const [sure, setSure] = useState(false)
+  const needsChoice = status === "choose" || status === "conflict"
+  const expired = status === "expired"
+  // Changes wait on this device, or nothing could be loaded.
+  const issue = status === "offline" || status === "failed" || expired
   useEffect(() => {
     if (needsChoice) dialog.current?.showModal()
   }, [needsChoice])
   function refresh() {
-    try {
-      localStorage.setItem(sessionKey, Date.now().toString())
-    } catch {}
     window.location.reload()
     // Stay busy until the page is gone.
     return new Promise<never>(() => {})
+  }
+  async function sendCode(email: string) {
+    return !failed(
+      (
+        await auth.emailOtp.sendVerificationOtp({
+          email,
+          type: "email-verification",
+        })
+      ).error
+    )
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -290,6 +122,14 @@ export function AccountMenu({
           type: "forget-password",
         })
         if (!failed(sent.error)) setMode("reset")
+        return
+      }
+      if (mode === "verify") {
+        const code = String(form.get("code")).trim()
+        const confirmed = await auth.emailOtp.verifyEmail({ email, otp: code })
+        if (failed(confirmed.error)) return
+        if (await hasSession()) await refresh()
+        setMode("signin")
         return
       }
       if (mode === "reset") {
@@ -310,26 +150,32 @@ export function AccountMenu({
           })
         : await auth.signIn.email({ email, password })
       if (failed(result.error)) return
-      const check = await fetch("/api/auth/get-session", { cache: "no-store" })
-      if (!check.ok || !(await check.json())?.user) {
+      if (!(await hasSession())) {
+        // Accounts that must confirm their email get no session yet.
+        if (signup && !result.data?.token) {
+          if (await sendCode(email)) setMode("verify")
+          return
+        }
         setMessage("Allow cookies to sign in.")
         setMode("signin")
         return
       }
       await refresh()
-    })
+    }, email)
+  }
+  async function hasSession() {
+    const check = await fetch("/api/auth/get-session", { cache: "no-store" })
+    return check.ok && !!(await check.json())?.user
   }
   function failed(error: { code?: string; message?: string } | null) {
     if (!error) return false
     if (error.code?.startsWith("USER_ALREADY_EXISTS")) setMode("signin")
     setMessage(
-      problems[error.code ?? ""] ||
-        error.message ||
-        "That didn’t work. Try again."
+      problems[error.code ?? ""] || error.message || "That didn’t work."
     )
     return true
   }
-  async function attempt(work: () => Promise<void>) {
+  async function attempt(work: () => Promise<void>, unverified?: string) {
     if (busy) return
     setBusy(true)
     setMessage("")
@@ -340,6 +186,14 @@ export function AccountMenu({
       // message sit on `error`. Anything else is a network failure.
       const answer = (cause as { error?: { code?: string; message?: string } })
         .error
+      if (answer?.code === "EMAIL_NOT_VERIFIED" && unverified) {
+        try {
+          if (await sendCode(unverified)) setMode("verify")
+        } catch {
+          setMessage("No connection.")
+        }
+        return
+      }
       if (answer?.code || answer?.message) failed(answer)
       else setMessage("No connection.")
     } finally {
@@ -350,7 +204,7 @@ export function AccountMenu({
     let done = false
     await attempt(async () => {
       if (failed((await auth.updateUser({ name })).error)) return
-      setName(name)
+      state.setName(name)
       done = true
     })
     return done
@@ -369,7 +223,23 @@ export function AccountMenu({
   }
   function signOut() {
     void attempt(async () => {
-      if (!failed((await auth.signOut()).error)) await refresh()
+      if (failed((await auth.signOut()).error)) return
+      state.forget()
+      await refresh()
+    })
+  }
+  async function remove(password: string) {
+    await attempt(async () => {
+      const answer = await fetch("/api/account", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      })
+      if (!answer.ok) return void failed(await answer.json())
+      state.forget()
+      // The account is gone. This only clears the cookies.
+      await auth.signOut().catch(() => {})
+      await refresh()
     })
   }
   function change(next: Mode) {
@@ -408,18 +278,28 @@ export function AccountMenu({
           "Sign in"
         )}
       </button>
-      {issue && (
+      {status === "failed" && (
         <div className="sync-error" role="alert">
-          {status === "conflict"
-            ? "Changed on another device. Last change not saved."
-            : status === "failed"
-              ? "Progress didn’t load."
-              : "Not saved."}{" "}
-          {status !== "failed" && (
-            <button onClick={status === "offline" ? flush : reload}>
-              {status === "offline" ? "Retry" : "Reload"}
-            </button>
-          )}
+          Progress didn’t load.
+        </div>
+      )}
+      {(status === "offline" || expired) && (
+        <div
+          className={"sync-error" + (state.kept ? " calm" : "")}
+          role={state.kept ? "status" : "alert"}
+        >
+          {!state.kept
+            ? "Not saved."
+            : expired
+              ? "Signed out. Changes stay on this device."
+              : "Not synced. Saved on this device."}{" "}
+          <button
+            onClick={() =>
+              expired ? dialog.current?.showModal() : void state.retry()
+            }
+          >
+            {expired ? "Sign in" : "Retry"}
+          </button>
         </div>
       )}
       {status === "localError" && (
@@ -436,6 +316,7 @@ export function AccountMenu({
         onClose={() => {
           setMessage("")
           setRevealed(false)
+          setSure(false)
           setMode("signin")
           setVisit((n) => n + 1)
           dialog.current?.querySelector("form")?.reset()
@@ -453,12 +334,38 @@ export function AccountMenu({
               <X size={21} />
             </button>
           )}
-          {(needsChoice || !account) && (
+          {(needsChoice || !account || expired) && (
             <h2 id="access-heading">
-              {needsChoice ? "Bring your progress?" : titles[mode]}
+              {rival
+                ? "Which progress do you want to keep?"
+                : needsChoice
+                  ? "Bring your progress?"
+                  : titles[mode]}
             </h2>
           )}
-          {needsChoice ? (
+          {rival ? (
+            <>
+              <p>
+                This device and your account both changed. The one you don’t
+                choose is replaced.
+              </p>
+              <div className="versions">
+                {[data, rival.progress].map((version, i) => (
+                  <button
+                    type="button"
+                    key={i}
+                    onClick={() => {
+                      settle(!i)
+                      dialog.current?.close()
+                    }}
+                  >
+                    <b>{i ? "Your account" : "This device"}</b>
+                    <span>{summary(version, i ? data : rival.progress)}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : needsChoice ? (
             <>
               <p>
                 {account?.email} has no saved progress. This browser has
@@ -483,16 +390,17 @@ export function AccountMenu({
                 </button>
               </div>
             </>
-          ) : account ? (
+          ) : account && !expired ? (
             <Profile
               key={visit}
               {...{ account, data, busy, rename, changePassword, signOut }}
+              {...{ remove, save }}
               canSignOut={status !== "saving" && !issue}
               sync={
                 status === "saving"
                   ? "Saving…"
                   : issue
-                    ? "Changes have not been saved."
+                    ? "Saved on this device. Syncs when you’re online."
                     : "Progress saved to this account."
               }
             />
@@ -512,7 +420,7 @@ export function AccountMenu({
                   required
                 />
               </label>
-              {mode === "reset" && (
+              {(mode === "reset" || mode === "verify") && (
                 <label>
                   Code from the email
                   <input
@@ -525,7 +433,7 @@ export function AccountMenu({
                   />
                 </label>
               )}
-              {mode !== "forgot" && (
+              {mode !== "forgot" && mode !== "verify" && (
                 <>
                   <label htmlFor="access-password">
                     {mode === "reset" ? "New password" : "Password"}
@@ -579,6 +487,21 @@ export function AccountMenu({
                       ? "Have an account? Sign in"
                       : "Back to sign in"}
                 </button>
+                {mode === "verify" && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className="link quiet"
+                    onClick={(e) => {
+                      const form = new FormData(e.currentTarget.form!)
+                      void attempt(async () => {
+                        await sendCode(String(form.get("email")).trim())
+                      })
+                    }}
+                  >
+                    Send a new code
+                  </button>
+                )}
                 {(mode === "signin" || mode === "reset") && (
                   <button
                     type="button"
@@ -589,10 +512,28 @@ export function AccountMenu({
                     {mode === "signin" ? "Forgot password?" : "Send a new code"}
                   </button>
                 )}
+                {expired && mode === "signin" && (
+                  <button
+                    type="button"
+                    className="link quiet"
+                    disabled={busy}
+                    onClick={() => {
+                      if (!sure) return setSure(true)
+                      state.leave()
+                      dialog.current?.close()
+                    }}
+                  >
+                    {sure
+                      ? "Tap again to delete the unsent changes"
+                      : "Sign out without saving"}
+                  </button>
+                )}
               </div>
             </form>
           )}
-          {message && (account || needsChoice) && <Alarm>{message}</Alarm>}
+          {message && ((account && !expired) || needsChoice) && (
+            <Alarm>{message}</Alarm>
+          )}
         </div>
       </dialog>
     </>

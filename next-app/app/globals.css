@@ -4068,3 +4068,65 @@ html {
     display: none;
   }
 }
+
+/* Waiting for a connection is normal, so it looks like a note, not a fault. */
+/* It lies over empty sky, so Start never moves. Sessions show only the cloud icon. */
+.sync-error.calm {
+  position: absolute;
+  top: calc(3svh + 76px + var(--safe-top));
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  padding: 0 14px;
+  color: #c9ced9;
+  background: none;
+  border: 0;
+  text-shadow: var(--shadow);
+}
+.sync-error.calm button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.detailed > .sync-error.calm,
+body:has(.moment) .sync-error.calm {
+  display: none;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .sync-error.calm {
+    top: calc(28px + var(--safe-top));
+  }
+}
+/* Two versions of the same progress, to choose between. */
+.versions {
+  display: grid;
+  gap: 12px;
+}
+.versions button {
+  display: grid;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 14px;
+  text-align: left;
+  border: 1px solid var(--edge);
+  transition: border-color 0.3s;
+}
+.versions button:hover,
+.versions button:focus-visible {
+  border-color: #e7e8ef;
+}
+.versions b,
+.versions dt {
+  font: 440 19px var(--display);
+}
+.versions span,
+.versions dd {
+  margin: 0;
+  color: #c9ced9;
+}
+.access input[hidden] {
+  display: none;
+}

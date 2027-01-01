@@ -1,19 +1,20 @@
-import { useState, type FormEvent } from "react"
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import { ChevronRight } from "lucide-react"
 import { levels, paths } from "./plans"
 import {
   bestTests,
   characterLevel,
   dateKey,
+  normalizeProgress,
   sessionsDone,
   type Progress,
 } from "./planner"
 import { MonthCalendar } from "./calendar"
 import { Gauge } from "./hud"
-import { Working } from "./effects"
+import { Alarm, Working } from "./effects"
+import { summary, type Account } from "./sync"
 
-export type Account = { id: string; email: string; name: string }
-type View = "sheet" | "calendar" | "name" | "password"
+type View = "sheet" | "calendar" | "name" | "password" | "restore" | "delete"
 
 // The signed-in account, laid out like a character sheet.
 export function Profile({
@@ -25,6 +26,8 @@ export function Profile({
   rename,
   changePassword,
   signOut,
+  remove,
+  save,
 }: {
   account: Account
   data: Progress
@@ -35,13 +38,20 @@ export function Profile({
   rename: (name: string) => Promise<boolean>
   changePassword: (current: string, next: string) => Promise<boolean>
   signOut: () => void
+  // Deletes the account. The page reloads when it is gone.
+  remove: (password: string) => Promise<void>
+  save: (progress: Progress) => void
 }) {
   const [view, setView] = useState<View>("sheet")
   const [notice, setNotice] = useState("")
+  const picker = useRef<HTMLInputElement>(null)
+  const [found, setFound] = useState<Progress | null>(null)
+  const [problem, setProblem] = useState("")
   const tests = bestTests(data)
 
   function show(next: View) {
     setNotice("")
+    setProblem("")
     setView(next)
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -61,6 +71,25 @@ export function Profile({
         ? "Name changed."
         : "Password changed. Other devices sign out within minutes."
     )
+  }
+  // Reads a file made by Download my data. Nothing changes until confirmed.
+  async function read(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ""
+    if (!file) return
+    setNotice("")
+    // Loaded on demand, so this can fail without a connection.
+    const rules = await import("@/lib/progress-schema").catch(() => null)
+    if (!rules) return setProblem("No connection.")
+    try {
+      const saved = rules.progressSchema.parse(
+        JSON.parse(await file.text()).progress
+      )
+      setFound(normalizeProgress(saved as Progress))
+      show("restore")
+    } catch {
+      setProblem("This isn’t a Highroad file.")
+    }
   }
   function download() {
     const file = new Blob(
@@ -87,6 +116,88 @@ export function Profile({
         today={dateKey(new Date())}
         back={() => show("sheet")}
       />
+    )
+
+  if (view === "restore" && found)
+    return (
+      <>
+        <h2 id="access-heading">Restore this file?</h2>
+        <p>It replaces your current progress.</p>
+        <dl className="versions">
+          <div>
+            <dt>This file</dt>
+            <dd>{summary(found, data)}</dd>
+          </div>
+          <div>
+            <dt>Now</dt>
+            <dd>{summary(data, found)}</dd>
+          </div>
+        </dl>
+        <div className="actions">
+          <button
+            type="button"
+            className="primary"
+            onClick={() => {
+              save(found)
+              show("sheet")
+              setNotice("Progress restored.")
+            }}
+          >
+            Restore
+          </button>
+          <button type="button" className="link" onClick={() => show("sheet")}>
+            Cancel
+          </button>
+        </div>
+      </>
+    )
+
+  if (view === "delete")
+    return (
+      <form
+        method="post"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void remove(String(new FormData(e.currentTarget).get("current")))
+        }}
+      >
+        <h2 id="access-heading">Delete account</h2>
+        <p>
+          This removes your account, progress and journal for good. Download
+          your data first if you may want it back.
+        </p>
+        <input
+          type="hidden"
+          name="username"
+          autoComplete="username"
+          value={account.email}
+          readOnly
+        />
+        <label>
+          Password
+          <input
+            name="current"
+            type="password"
+            autoComplete="current-password"
+            maxLength={128}
+            enterKeyHint="done"
+            required
+          />
+        </label>
+        <div className="actions">
+          <button className="primary" type="submit" disabled={busy}>
+            {busy ? <Working>Deleting</Working> : "Delete for good"}
+          </button>
+          <button
+            className="link"
+            type="button"
+            disabled={busy}
+            onClick={() => show("sheet")}
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
     )
 
   if (view !== "sheet")
@@ -224,12 +335,35 @@ export function Profile({
         <button
           type="button"
           className="link"
+          onClick={() => picker.current?.click()}
+        >
+          Restore from file
+        </button>
+        <input
+          ref={picker}
+          type="file"
+          accept="application/json,.json"
+          aria-label="Restore from file"
+          hidden
+          onChange={read}
+        />
+        <button
+          type="button"
+          className="link"
           disabled={busy || !canSignOut}
           onClick={signOut}
         >
           {busy ? <Working>Signing out</Working> : "Sign out"}
         </button>
+        <button
+          type="button"
+          className="link quiet"
+          onClick={() => show("delete")}
+        >
+          Delete account
+        </button>
       </div>
+      {problem && <Alarm>{problem}</Alarm>}
     </div>
   )
 }

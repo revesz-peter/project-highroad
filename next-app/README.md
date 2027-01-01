@@ -30,10 +30,9 @@ The browser saves guest changes under `highroad.v5`, as a journal of dated sessi
 
 The backgrounds were adapted from the supplied image references for this personal app. The 69 local visual references in `public/guides` come from Wikimedia Commons and [Free Exercise DB](https://github.com/yuhonas/free-exercise-db#license--attribution). See `app/photos.ts` for the cue mapping and `app/credits.json` for individual Commons credits and licenses. Check rights to the background imagery and exercise database photos before public release. The database maintainer flags uncertainty about the original image rights.
 
-See the [interface audit](UX-AUDIT.md) for design decisions and testing. See the [development order](IMPROVEMENTS.md) for planned releases.
+See the [interface audit](UX-AUDIT.md) for design decisions and testing. See the [roadmap](IMPROVEMENTS.md) for planned releases.
 
 Run `pnpm test`, `pnpm typecheck`, `pnpm lint` and `pnpm build` to verify changes.
-
 
 ## Account storage
 
@@ -42,7 +41,11 @@ The existing Next.js app serves its own APIs. The [Neon Auth SDK](https://neon.c
 - The CLI links this checkout through the ignored `.neon` file. `neon deploy` reconciles `neon.ts` with that branch. It does not publish the Next.js app.
 - In a new environment supply `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `NEON_AUTH_BASE_URL` and a private random `NEON_AUTH_COOKIE_SECRET` of at least 32 characters. Keep the cookie secret stable within a deployment. Both local env files and the branch link are gitignored.
 - Run `node --env-file=.env.local scripts/migrate.mjs` to apply the idempotent account table migration to the linked database. The script uses the direct URL. The production branch already has this migration.
-- Guest saves and account saves are separate. A first import copies local training history only on request. The signed-in app serializes writes and checks the expected row revision. A stale browser cannot overwrite a newer revision. A conflict requires reloading the saved version and reapplying any unsaved change. Network failures offer retry while the tab remains open.
-- In the current Neon configuration, account creation accepts email and password without email verification. Revisit verification and account recovery before a wider launch. For a hosted frontend, register its origin with `neon neon-auth domain add` and set the server-side environment there.
+- **Test database.** `pnpm dev:test` runs the app on the separate Neon branch `test`, with its own accounts. Its settings live in the ignored `.env.test.local`. To make that file again, run `neon env pull --branch test --file .env.test.local -s postgres -s auth` and add a random `NEON_AUTH_COOKIE_SECRET`. `pnpm dev` still uses production.
+- **Saving.** Guest saves and account saves are separate. A first import copies local training history only on request. Signed-in progress is written to this device first (`highroad.account.<id>`), then sent with the revision it started from. Without a connection it waits, and is sent when the connection returns, the app comes back to the front, or within 30 seconds. If the account changed in the meantime, the person chooses a version. Signing out removes the device's copy.
+- **Offline.** `app/sw.js/route.ts` writes the service worker at build time. It keeps the page, its scripts, fonts and all pictures, about 5 MB. API requests always go to the server. It only runs in production builds on https or localhost.
+- **Deleting an account** goes through `app/api/account/route.ts`, because Neon Auth has no endpoint for it. It checks the password, then deletes the row in `neon_auth."user"`. Sessions, password and progress go with it.
+- **Email confirmation** is supported but off in production. Turn it on with `neon neon-auth config email-password update --branch production --require-email-verification`. Existing accounts that never confirmed are asked for a code the next time they sign in.
+- For a hosted frontend, register its origin with `neon neon-auth domain add` and set the server-side environment there.
 
 See [verification output](VERIFICATION.md) for the production build and live checks.
