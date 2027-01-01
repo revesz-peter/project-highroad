@@ -57,7 +57,7 @@ Oswald is the display face for names, numbers and actions. Source Sans 3 is for 
 
 ## App icon
 
-A road up a mountain to a star, as pixel art: the app's name as a picture. It is drawn on a 32 × 32 grid and only scaled by whole numbers (36 for iPhone, 40 for Android's cropped icon), so the pixels stay sharp. `app/icon.svg` is its own 16 × 16 drawing for browser tabs. Keep the star's four rays equal and clear of the peak, or it reads as a cross. Give changed icons a new file name, because phones cache them.
+A silver lotus opening under a white star, as pixel art on near-black: the calm side of the app in Skyrim's silver. It uses four flat colors: `#08060f`, `#dfe5ee`, the shadow `#69758c` and `#ffffff`. It is drawn on a 25 × 25 grid and only scaled by whole, even numbers (6 for iPhone, 16 for Android's cropped icon), so the pixels stay sharp and centered. `app/icon.svg` is its own 16 × 16 drawing for browser tabs. Keep the star's four rays equal and clear of the petals. Give changed icons a new file name, because phones cache them.
 
 ## Size and motion
 
