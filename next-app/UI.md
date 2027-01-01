@@ -57,7 +57,7 @@ Oswald is the display face for names, numbers and actions. Source Sans 3 is for 
 
 ## App icon
 
-A silver lotus opening under a white star, as pixel art on near-black: the calm side of the app in Skyrim's silver. It uses four flat colors: `#08060f`, `#dfe5ee`, the shadow `#69758c` and `#ffffff`. It is drawn on a 25 × 25 grid and only scaled by whole, even numbers (6 for iPhone, 16 for Android's cropped icon), so the pixels stay sharp and centered. `app/icon.svg` is its own 16 × 16 drawing for browser tabs. Keep the star's four rays equal and clear of the petals. Give changed icons a new file name, because phones cache them.
+A silver lotus with three petals under a white star, as pixel art on near-black: the calm side of the app in Skyrim's silver. It uses four flat colors: `#08060f`, `#dfe5ee`, the shadow `#69758c` and `#ffffff`. It is drawn on a 25 × 25 grid and only scaled by whole, even numbers (6 for iPhone, 16 for Android's cropped icon), so the pixels stay sharp and centered. `app/icon.svg` is its own 16 × 16 drawing for browser tabs: the same three petals, larger, with no star or shadow, because more detail blurs at that size. Keep the star's four rays equal and clear of the petals. Give changed icons a new file name, because phones cache them.
 
 ## Size and motion
 
